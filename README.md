@@ -16,7 +16,8 @@ report as PDF and HTML.
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Use it](#use-it) ·
-[Configuration](#configuration) · [API](#api) · [Demo](#demo)
+[Configuration](#configuration) · [API](#api) · [Demo](#demo) ·
+[Data sources](#data-sources-and-terms-of-use)
 
 <img src="docs/images/app.png" alt="The app: a company is chosen, its Screener file is uploaded and the analysis can start" width="860">
 
@@ -254,10 +255,35 @@ Open `demo/index.html` in a browser. It replays one run step by step and contain
 The company in it is fictional, and the AI answers are example data. To build the page again, run
 `python demo/build.py`. This needs no keys, but `pdftoppm` (Poppler) must be installed.
 
+## Data sources and terms of use
+
+This repository contains code only. It ships no data from NSE, Screener, Upstox or Yahoo Finance:
+the example data in the tests and the demo is made up.
+
+| Source | How the app uses it |
+|---|---|
+| NSE | Reads public corporate filings (governance, shareholding, related parties, sustainability) from the NSE website, only when you start an analysis and `MANAGMENT_AND_GOVERNANCE_REFRESH=TRUE`. Filings are stored in your own database, so unchanged ones are not fetched again |
+| Screener | Never accessed by the app. You export the file yourself with your own account and upload it |
+| Upstox | Its official API, with your own access token |
+| Yahoo Finance | Public news pages of the company, when you start an analysis |
+| Web search | Through OpenRouter, with your own key |
+
+You run the app on your own computer, and every request is made by you. **You are responsible for
+following the terms of use of each source**, which can restrict automated access, the amount of
+requests and the use of their data. Use the app for your own, non-commercial research, keep the
+number of requests low (set `MANAGMENT_AND_GOVERNANCE_REFRESH=FALSE` when the stored filings are
+recent enough), and do not publish or sell the data you collect. Stop using a source if its owner
+asks you to.
+
+The author is not affiliated with NSE, Screener, Upstox or Yahoo, and their names are used only to
+say where data comes from.
+
 ## Disclaimer
 
 This project is for research and education. The results are made by AI from public data and can be
-wrong or incomplete. They are not investment advice. Follow the terms of use of all data sources.
+wrong or incomplete. They are not investment advice, and no one should buy or sell securities
+because of them. This is not legal advice either: if you are unsure whether a use is allowed, read
+the terms of the source or ask a lawyer.
 
 ## License
 
