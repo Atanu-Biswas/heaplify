@@ -1,0 +1,40 @@
+# The app and its PostgreSQL database: docker compose up
+# Then open http://127.0.0.1:8000. Keys come from .env (copy .env.example).
+# Only the database, for running the app without Docker: docker compose up -d db
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://stock_research:stock_research@db:5432/stock_research
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - files:/app/virtual_filesystem
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: stock_research
+      POSTGRES_PASSWORD: stock_research
+      POSTGRES_DB: stock_research
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stock_research -d stock_research"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  db:
+  files:

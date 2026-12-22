@@ -1,0 +1,8 @@
+.env
+venv/
+__pycache__/
+*.egg-info/
+
+# Made when the app or the tests run
+virtual_filesystem/
+stock_research/unit_test/output/

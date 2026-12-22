@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock research agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--panel:light-dark(#fffaf8,#2a201c);--ink:light-dark(#1a1817,#f8ebe6);--soft:light-dark(#5e4f4a,#c9b3ab);--line:light-dark(#ecc9bf,#4a3932);--teal:light-dark(#0d7680,#4db8c2);--claret:light-dark(#990f3d,#ff8fb0);--on:light-dark(#fff,#10211f);--track:light-dark(#f7ddd5,#3a2c26);--ok:light-dark(#1d7a3e,#6fd394)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Segoe UI",Arial,sans-serif;overflow-x:clip}
+header,main{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1180px;margin:auto}
+header{padding-top:18px;padding-bottom:18px}
+header .in{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
+nav{display:flex;gap:8px}
+main{padding-bottom:64px}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(30px,4.2vw,46px)}
+h2{font-size:24px}
+h3{font-size:17px;line-height:1.3}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--teal)}
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:44px;padding:11px 18px;border:1.5px solid var(--teal);border-radius:6px;background:none;color:var(--teal);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button.main,.btn.main{background:var(--teal);color:var(--on)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+.panel{background:var(--panel);border-radius:10px;padding:clamp(18px,3vw,28px)}
+.note{font-size:14px;color:var(--soft)}
+.warn{background:var(--panel);border-left:5px solid var(--claret);border-radius:6px;padding:12px 16px;margin-bottom:18px}
+.warn p{margin:0}
+.lead{font-size:18px;margin:12px 0 22px}
+.search{position:relative;max-width:720px}
+.search input{width:100%;font:inherit;font-size:20px;padding:14px 18px;border:2px solid var(--teal);border-radius:8px;background:var(--panel);color:var(--ink)}
+#results{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border-radius:8px;box-shadow:0 12px 30px #0003;list-style:none;margin:0;padding:6px 0;max-height:420px;overflow:auto}
+#results li{padding:10px 18px;cursor:pointer;display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:12px}
+#results li[aria-selected=true],#results li:hover{background:var(--track)}
+#results b{font-variant-numeric:tabular-nums}
+#results .empty{display:block;color:var(--soft);cursor:default}
+.chosen{margin-top:26px;display:grid;gap:18px}
+.how{list-style:none;counter-reset:how;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:980px}
+.how li{counter-increment:how;background:var(--panel);border-radius:10px;padding:18px 20px;margin:0}
+.how li::before{content:counter(how);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--teal);color:var(--on);font-weight:800;margin-bottom:10px}
+.how b{display:block;font-size:18px}.how span{color:var(--soft)}
+.recent{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.recent a{display:block;background:var(--panel);border-radius:8px;padding:10px 14px;text-decoration:none;color:var(--ink)}
+.recent small{display:block;color:var(--soft)}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.step span.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--teal);color:var(--on);font-weight:800;margin-right:8px;font-size:15px}
+.step.done span.n{background:var(--ok)}
+ol{margin:10px 0 14px;padding-left:22px}li{margin-bottom:6px}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;margin-top:10px}
+.drop.over{border-color:var(--teal);background:var(--track)}
+.ok{color:var(--ok);font-weight:600}
+.bad{color:var(--claret);font-weight:600}
+.runhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.pill{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--track)}
+.pill.running,.pill.queued{background:var(--teal);color:var(--on)}
+.pill.failed{background:var(--claret);color:var(--on)}
+.pill.completed{background:var(--ok);color:var(--on)}
+.clock{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+.agents{padding:8px 0}
+.agent{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;border:0;border-radius:0;color:var(--ink);padding:10px 18px;font-weight:400;align-items:start;min-height:0}
+.agent:hover,.agent[aria-pressed=true]{background:var(--track)}
+.agent b{font-weight:600}
+.agent small{grid-column:2/4;color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent .time{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:5px;border:2px solid var(--line)}
+.dot.working{border-color:var(--teal);border-top-color:transparent;animation:spin 1s linear infinite}
+.dot.done{background:var(--ok);border-color:var(--ok)}
+.dot.failed{background:var(--claret);border-color:var(--claret)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.log{height:520px;overflow:auto;padding:0;font-size:14px}
+.log h3{position:sticky;top:0;background:var(--panel);padding:16px 18px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.log h3 button{min-height:32px;padding:4px 10px;font-size:14px}
+.log ol{list-style:none;margin:0;padding:0 18px 16px}
+.log li{display:grid;grid-template-columns:5em minmax(0,7.5em) minmax(0,1fr);gap:10px;padding:5px 0;border-bottom:1px solid var(--line);margin:0}
+.log .t{color:var(--soft);font-variant-numeric:tabular-nums}
+.log .a{color:var(--soft)}
+.log li.ai .m{color:var(--teal)}
+.log li.error .m{color:var(--claret)}
+.log li.done .m{font-weight:600}
+.detail{margin-top:18px}
+.detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Consolas,monospace;max-height:420px;overflow:auto;margin:10px 0 0}
+.report{margin-top:18px}
+.report .row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.report iframe{width:100%;height:80vh;border:0;border-radius:8px;background:#fff}
+.errors{margin:10px 0 0;padding-left:20px;color:var(--claret)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+td a{font-weight:600}
+@media(max-width:860px){.grid,.steps{grid-template-columns:minmax(0,1fr)}.log{height:360px}}
+@media(max-width:560px){.log li{grid-template-columns:4em minmax(0,1fr)}.log .a{display:none}#results li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.dot.working{animation:none;border-top-color:var(--teal)}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="#/">Stock research agent</a>
+  <nav><a class="btn" href="#/">New analysis</a><a class="btn" href="#/runs">Past analyses</a></nav>
+</div></header>
+
+<main><div class="in">
+  <div id="setup" class="warn" hidden></div>
+
+  <section id="start" hidden>
+    <h1>Research any company listed on the NSE</h1>
+    <p class="lead">Seven AI agents read its financial statements, stock exchange filings and news, search the web, and write a checked report. You can follow every step while they work.</p>
+    <div class="search">
+      <label for="q" class="note">Company name or NSE symbol</label>
+      <input id="q" type="search" autocomplete="off" placeholder="For example Infosys, TCS or Reliance" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+      <ul id="results" role="listbox" hidden></ul>
+    </div>
+
+    <div id="intro">
+      <ol class="how">
+        <li><b>Find the company</b><span>by its name or NSE symbol.</span></li>
+        <li><b>Upload its Screener file</b><span>exported with your own free Screener account.</span></li>
+        <li><b>Watch the agents work</b><span>and read the report when they finish, as a PDF too.</span></li>
+      </ol>
+      <div id="recent" hidden>
+        <h3 style="margin-top:34px">Recent analyses</h3>
+        <ul class="recent" id="recent-list"></ul>
+      </div>
+    </div>
+
+    <div id="chosen" class="chosen" hidden>
+      <div class="panel">
+        <h2 id="c-name"></h2>
+        <p class="note" id="c-meta"></p>
+      </div>
+      <div class="steps">
+        <div class="panel step" id="s1">
+          <h3><span class="n">1</span>Upload its Screener file</h3>
+          <div id="wb-ok" hidden>
+            <p class="ok" id="wb-text"></p>
+            <p class="note">The agents read ten years of figures from it. You can replace it with a newer export.</p>
+          </div>
+          <div id="wb-need">
+            <p>The agents need the company's financial history from Screener, exported with your own free account.</p>
+          </div>
+          <ol>
+            <li><a id="wb-link" target="_blank" rel="noopener">Open the company's page on Screener</a> and log in.</li>
+            <li>Click <b>Export to Excel</b> near the top of the page.</li>
+            <li>Upload the downloaded file here.</li>
+          </ol>
+          <div class="drop" id="drop">
+            <label class="btn" for="file">Choose the Excel file</label>
+            <input id="file" type="file" accept=".xlsx" hidden>
+            <p class="note" style="margin:8px auto 0">or drop it here</p>
+          </div>
+          <p id="wb-msg" role="status" style="margin-top:10px"></p>
+        </div>
+        <div class="panel step" id="s2">
+          <h3><span class="n">2</span>Start the analysis</h3>
+          <p>It takes about 7 minutes, longer for a company's first analysis. The AI calls use your OpenRouter credit: roughly $0.25 to $0.40 per company.</p>
+          <button class="main" id="go" disabled>Start the analysis</button>
+          <p id="go-msg" role="status" class="bad" style="margin-top:10px"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run" hidden>
+    <div class="runhead">
+      <div>
+        <p class="note" id="r-meta" style="margin:0"></p>
+        <h1 id="r-name"></h1>
+      </div>
+      <div><span class="pill" id="r-status"></span> <span class="clock" id="r-clock">0:00</span></div>
+    </div>
+    <div class="grid">
+      <div class="panel agents" id="agents"></div>
+      <div class="panel log">
+        <h3><span id="log-title">What is happening</span><button id="log-all" hidden>Show all agents</button></h3>
+        <ol id="log"></ol>
+      </div>
+    </div>
+    <div class="panel detail" id="detail" hidden></div>
+    <div class="panel report" id="report" hidden>
+      <h2>Report</h2>
+      <ul class="errors" id="r-errors"></ul>
+      <div class="row" id="r-links"></div>
+      <iframe id="r-frame" title="Research report"></iframe>
+    </div>
+  </section>
+
+  <section id="runs" hidden>
+    <h1>Past analyses</h1>
+    <p class="lead">Every analysis is kept with its report and the output of each agent.</p>
+    <div class="panel scroll"><table><thead><tr><th>Date</th><th>Company</th><th>Status</th><th></th></tr></thead><tbody id="runs-body"></tbody></table></div>
+  </section>
+
+  <p class="note" style="margin-top:28px">The reports are made by AI from public information and can contain errors. They are for your own information and are not investment advice.</p>
+</div></main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const enc = encodeURIComponent;
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = body.detail;
+    const text = typeof detail === 'string' ? detail
+      : detail?.problems ? Object.values(detail.problems).join(' ')
+      : detail?.message || (Array.isArray(detail) ? 'The request is not valid' : `Error ${response.status}`);
+    throw new Error(text);
+  }
+  return body;
+}
+
+const AGENTS = [
+  ['financial', 'Financial performance', 'Revenue, margins and returns'],
+  ['financial_health', 'Financial health', 'Debt, liquidity and cash flow'],
+  ['valuation', 'Valuation', 'Price compared with earnings and the past'],
+  ['management_governance', 'Management and governance', 'Board, owners and related parties, from NSE filings'],
+  ['news', 'News and events', 'Important news of the past year'],
+  ['growth_potential', 'Growth potential', 'Web research on what the others did not find'],
+  ['finalize', 'Final agent', 'Score, report text and fact check'],
+  ['report', 'Report', 'PDF and HTML'],
+];
+const NAMES = Object.fromEntries(AGENTS.map(([id, name]) => [id, name]));
+const ACTIVE = ['queued', 'running'];
+const STATUS = {queued: 'Waiting', running: 'Running', completed: 'Finished', partial: 'Finished with notes', failed: 'Failed'};
+const day = value => value ? new Date(value).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+const time = value => new Date(value).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+// Setup: tell the user what is missing before a run fails.
+api('/setup').then(setup => {
+  const missing = [];
+  if (!setup.openrouter) missing.push('<b>OPEN_ROUTER_API_KEY</b> is missing: the agents cannot call AI models.');
+  if (!setup.upstox) missing.push('<b>UPSTOX_ACCESS_TOKEN</b> is missing: there will be no financial statements or prices.');
+  if (missing.length) { $('setup').innerHTML = missing.map(m => `<p>${m}</p>`).join('') + '<p class="note">Add them to the .env file and restart the app.</p>'; $('setup').hidden = false; }
+}).catch(() => {});
+
+// ---- Search and choose a company
+let stock = null, found = [], active = -1, searchTimer = 0, searchCount = 0;
+function showResults(items, query) {
+  found = items; active = items.length ? 0 : -1;
+  $('results').innerHTML = items.length
+    ? items.map((s, i) => `<li role="option" id="opt${i}" data-i="${i}" aria-selected="${i === active}"><b>${esc(s.symbol)}</b><span>${esc(s.name)}</span></li>`).join('')
+    : `<li class="empty">No NSE share matches “${esc(query)}”. Try the company's name or its exact symbol.</li>`;
+  $('results').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+function hideResults() { $('results').hidden = true; $('q').setAttribute('aria-expanded', 'false'); }
+function highlight(i) {
+  active = (i + found.length) % found.length;
+  [...$('results').children].forEach((li, n) => li.setAttribute('aria-selected', n === active));
+  $('opt' + active)?.scrollIntoView({block: 'nearest'});
+}
+$('q').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const query = $('q').value.trim();
+  if (!query) return hideResults();
+  searchTimer = setTimeout(async () => {
+    const mine = ++searchCount;
+    try {
+      const items = await api('/stocks?q=' + enc(query));
+      if (mine === searchCount) showResults(items, query);
+    } catch (error) { $('results').innerHTML = `<li class="empty">${esc(error.message)}</li>`; $('results').hidden = false; }
+  }, 200);
+});
+$('q').addEventListener('keydown', event => {
+  if ($('results').hidden || !found.length) return;
+  if (event.key === 'ArrowDown') { event.preventDefault(); highlight(active + 1); }
+  else if (event.key === 'ArrowUp') { event.preventDefault(); highlight(active - 1); }
+  else if (event.key === 'Enter') { event.preventDefault(); choose(found[active].symbol); }
+  else if (event.key === 'Escape') hideResults();
+});
+$('results').addEventListener('mousedown', event => {
+  const li = event.target.closest('[data-i]');
+  if (li) { event.preventDefault(); choose(found[li.dataset.i].symbol); }
+});
+$('q').addEventListener('blur', () => setTimeout(hideResults, 100));
+
+function choose(symbol) {
+  hideResults();
+  location.hash = '#/stock/' + enc(symbol);
+}
+async function openStock(symbol) {
+  $('chosen').hidden = true; $('intro').hidden = true; $('wb-msg').textContent = '';
+  try { showStock(await api('/stocks/' + enc(symbol))); }
+  catch (error) { $('intro').hidden = false; $('q').value = symbol; $('results').innerHTML = `<li class="empty">${esc(error.message)}</li>`; $('results').hidden = false; }
+}
+const title = name => String(name || '').toLowerCase().replace(/(^|[\s(&.-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+function showStock(data) {
+  stock = data;
+  $('q').value = `${data.symbol} · ${title(data.name)}`;
+  $('c-name').textContent = title(data.name);
+  $('c-meta').textContent = `NSE: ${data.symbol} · ISIN ${data.isin}`;
+  $('wb-link').href = data.screener_page;
+  $('intro').hidden = true;
+  const workbook = data.workbook;
+  $('wb-ok').hidden = !workbook; $('wb-need').hidden = !!workbook;
+  $('s1').classList.toggle('done', !!workbook);
+  if (workbook) $('wb-text').textContent = `Screener file uploaded${workbook.added ? ' on ' + day(workbook.added) : ''}${workbook.latest_year ? ', with figures up to ' + workbook.latest_year : ''}.`;
+  $('go').disabled = !workbook; $('go-msg').textContent = '';
+  $('chosen').hidden = false;
+}
+
+// ---- Upload the Screener file
+async function upload(file) {
+  if (!stock || !file) return;
+  $('wb-msg').className = ''; $('wb-msg').textContent = 'Checking the file…';
+  try {
+    const data = await api('/stocks/' + enc(stock.symbol) + '/workbook', {method: 'PUT', body: file, headers: {'Content-Type': 'application/octet-stream'}});
+    showStock(data);
+    const year = data.checked.latest_year;
+    $('wb-msg').className = 'ok';
+    $('wb-msg').textContent = `File checked: ${data.checked.company}${year ? ', figures up to ' + year : ''}.`;
+  } catch (error) { $('wb-msg').className = 'bad'; $('wb-msg').textContent = error.message; }
+}
+$('file').addEventListener('change', () => { upload($('file').files[0]); $('file').value = ''; });
+const drop = $('drop');
+drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', event => { event.preventDefault(); drop.classList.remove('over'); upload(event.dataTransfer.files[0]); });
+
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; $('go-msg').textContent = '';
+  try {
+    const result = await api('/analyses', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symbols: [stock.symbol]})});
+    location.hash = '#/runs/' + enc(result.runs[0].run_id);
+  } catch (error) { $('go-msg').textContent = error.message; $('go').disabled = false; }
+});
+
+// ---- Follow a run
+let watch = null;
+function stopWatching() { if (watch) { clearTimeout(watch.timer); clearInterval(watch.ticker); watch = null; } }
+
+function agentState(events, results) {
+  const state = Object.fromEntries(AGENTS.map(([id]) => [id, {status: 'waiting', last: ''}]));
+  for (const e of events) {
+    const s = state[e.agent]; if (!s) continue;
+    if (e.kind === 'start') { s.status = 'working'; s.started = e.at; }
+    if (e.kind === 'done') { s.status = 'done'; s.finished = e.at; }
+    if (e.kind === 'error' && (/^(Failed|No report)/).test(e.message)) { s.status = 'failed'; s.finished = e.at; }
+    s.last = e.message;
+  }
+  for (const r of results) {   // Runs from before the live view have no events.
+    const s = state[r.agent]; if (!s) continue;
+    s.started = s.started || r.started_at; s.finished = s.finished || r.finished_at;
+    if (s.status === 'waiting' || s.status === 'working') s.status = r.status === 'error' ? 'failed' : 'done';
+    if (!s.last) s.last = r.status === 'error' ? (r.error || 'Failed') : `Finished (${r.status})`;
+  }
+  return state;
+}
+
+function drawAgents() {
+  const state = agentState(watch.events, watch.results);
+  const running = ACTIVE.includes(watch.run.status);
+  $('agents').innerHTML = AGENTS.map(([id, name, job]) => {
+    const s = state[id];
+    const seconds = s.started ? ((s.finished ? new Date(s.finished) : running ? new Date() : null) - new Date(s.started)) / 1000 : null;
+    const status = s.status === 'working' && !running ? 'waiting' : s.status;
+    return `<button class="agent" data-agent="${id}" aria-pressed="${watch.filter === id}"><span class="dot ${status}" aria-label="${status}"></span><b>${esc(name)}</b><span class="time">${seconds !== null && seconds >= 0 ? clock(seconds) : ''}</span><small>${esc(s.last || job)}</small></button>`;
+  }).join('');
+}
+
+function drawLog() {
+  const events = watch.filter ? watch.events.filter(e => e.agent === watch.filter) : watch.events;
+  const list = $('log'), atBottom = list.parentElement.scrollHeight - list.parentElement.scrollTop - list.parentElement.clientHeight < 40;
+  list.innerHTML = events.length
+    ? events.map(e => `<li class="${e.kind}"><span class="t">${time(e.at)}</span><span class="a">${esc(NAMES[e.agent] || e.agent)}</span><span class="m">${esc(e.message)}</span></li>`).join('')
+    : `<li><span></span><span></span><span class="m note">${ACTIVE.includes(watch.run.status) ? 'Waiting for the first step…' : 'This analysis has no step log, because it ran before the live view existed.'}</span></li>`;
+  $('log-title').textContent = watch.filter ? NAMES[watch.filter] : 'What is happening';
+  $('log-all').hidden = !watch.filter;
+  if (atBottom) list.parentElement.scrollTop = list.parentElement.scrollHeight;
+}
+
+function drawRun() {
+  const run = watch.run;
+  $('r-name').textContent = watch.name || run.symbol;
+  $('r-meta').textContent = `${run.symbol} · ${day(run.analysis_date)}`;
+  $('r-status').textContent = STATUS[run.status] || run.status; $('r-status').className = 'pill ' + run.status;
+  const start = run.started_at || run.requested_at, end = run.finished_at;
+  $('r-clock').textContent = start ? clock(((end ? new Date(end) : new Date()) - new Date(start)) / 1000) : '0:00';
+  const done = !ACTIVE.includes(run.status);
+  $('report').hidden = !done;
+  if (done && watch.shown !== run.run_id) {
+    watch.shown = run.run_id;
+    const errors = (run.errors || []);
+    // The notes are written for developers; give a plain sentence first.
+    const left = errors.filter(e => e.startsWith('Left out of the final summary')).length;
+    const plain = [
+      ...(left ? ['Some statements could not be confirmed by the sources and were left out of the report.'] : []),
+      ...(errors.length > left ? ['Part of the analysis did not work; the report may miss some information.'] : []),
+    ];
+    $('r-errors').innerHTML = errors.length
+      ? plain.map(e => `<li>${esc(e)}</li>`).join('') + `<li style="list-style:none;margin-left:-20px"><details><summary class="note">Details</summary><ul>${errors.map(e => `<li class="note">${esc(e)}</li>`).join('')}</ul></details></li>`
+      : '';
+    const links = [];
+    if (run.report_pdf_url) links.push(`<a class="btn main" href="${esc(run.report_pdf_url)}" download>Download the PDF</a>`, `<a class="btn" href="${esc(run.report_html_url)}" target="_blank" rel="noopener">Open in a new tab</a>`);
+    if (run.trace_url) links.push(`<a class="btn" href="${esc(run.trace_url)}" target="_blank" rel="noopener">Trace in Langfuse</a>`);
+    $('r-links').innerHTML = links.join('');
+    $('r-frame').hidden = !run.report_html_url;
+    if (run.report_html_url) $('r-frame').src = run.report_html_url;
+    if (!run.report_html_url && !errors.length) $('r-errors').innerHTML = '<li>This analysis produced no report.</li>';
+  }
+}
+
+async function poll() {
+  if (!watch) return;
+  const mine = watch;
+  try {
+    const [run, events] = await Promise.all([
+      api('/runs/' + enc(mine.id)),
+      api(`/runs/${enc(mine.id)}/events?after=${mine.lastEvent}`),
+    ]);
+    if (watch !== mine) return;
+    mine.run = run; mine.results = run.agents || [];
+    if (!mine.name) {
+      mine.name = run.company_name || run.symbol;
+      if (!run.company_name) api('/stocks/' + enc(run.symbol)).then(s => { mine.name = title(s.name); drawRun(); }).catch(() => {});
+    }
+    const first = !mine.lastEvent;
+    if (events.length) { mine.events.push(...events); mine.lastEvent = events.at(-1).id; }
+    drawRun(); drawAgents(); drawLog();
+    if (first) $('log').parentElement.scrollTop = $('log').parentElement.scrollHeight;
+    if (mine.detail) showDetail(mine.detail, false);
+    if (ACTIVE.includes(run.status)) mine.timer = setTimeout(poll, 2000);
+    else clearInterval(mine.ticker);
+  } catch (error) {
+    if (watch !== mine) return;
+    $('r-name').textContent = error.message;
+    mine.timer = setTimeout(poll, 5000);
+  }
+}
+
+function follow(id) {
+  stopWatching();
+  watch = {id, events: [], results: [], lastEvent: 0, filter: null, run: {status: 'queued'}, detail: null};
+  $('log').innerHTML = ''; $('agents').innerHTML = ''; $('detail').hidden = true; $('report').hidden = true; $('r-frame').removeAttribute('src');
+  $('r-name').textContent = 'Loading…'; $('r-meta').textContent = '';
+  watch.ticker = setInterval(() => { if (watch && ACTIVE.includes(watch.run.status)) { drawRun(); drawAgents(); } }, 1000);
+  poll();
+}
+
+async function showDetail(agent, load = true) {
+  const box = $('detail');
+  const result = watch.results.find(r => r.agent === agent);
+  if (!result) { box.hidden = false; box.innerHTML = `<h3>${esc(NAMES[agent])}</h3><p class="note">The output appears here when the agent has finished.</p>`; return; }
+  if (!load && box.dataset.agent === agent) return;
+  box.dataset.agent = agent; box.hidden = false;
+  box.innerHTML = `<h3>${esc(NAMES[agent])}: output</h3>${result.error ? `<p class="bad">${esc(result.error)}</p>` : ''}<pre>${esc(JSON.stringify(result.summary ?? {}, null, 2))}</pre><p class="note" style="margin-top:10px"><a href="/runs/${enc(watch.id)}/agents/${enc(agent)}" target="_blank" rel="noopener">Full output as JSON</a></p>`;
+}
+$('agents').addEventListener('click', event => {
+  const button = event.target.closest('[data-agent]'); if (!button) return;
+  const agent = button.dataset.agent;
+  watch.filter = watch.filter === agent ? null : agent;
+  watch.detail = watch.filter;
+  drawAgents(); drawLog();
+  if (watch.filter) showDetail(agent); else $('detail').hidden = true;
+});
+$('log-all').addEventListener('click', () => { watch.filter = watch.detail = null; $('detail').hidden = true; drawAgents(); drawLog(); });
+
+// ---- Past analyses
+async function showRuns() {
+  $('runs-body').innerHTML = '<tr><td colspan="4" class="note">Loading…</td></tr>';
+  try {
+    const runs = await api('/runs?limit=100');
+    $('runs-body').innerHTML = runs.length ? runs.map(r => `<tr><td>${esc(day(r.requested_at))}</td><td><b>${esc(r.company_name || r.symbol)}</b><br><span class="note">${esc(r.symbol)}</span></td><td><span class="pill ${esc(r.status)}">${esc(STATUS[r.status] || r.status)}</span></td><td><a href="#/runs/${enc(r.run_id)}">Open</a></td></tr>`).join('')
+      : '<tr><td colspan="4">No analyses yet. <a href="#/">Start the first one</a>.</td></tr>';
+  } catch (error) { $('runs-body').innerHTML = `<tr><td colspan="4" class="bad">${esc(error.message)}</td></tr>`; }
+}
+
+// ---- Pages
+async function showRecent() {
+  try {
+    const runs = (await api('/runs?limit=6'));
+    $('recent').hidden = !runs.length;
+    $('recent-list').innerHTML = runs.map(r => `<li><a href="#/runs/${enc(r.run_id)}"><b>${esc(r.company_name || r.symbol)}</b><small>${esc(day(r.requested_at))} · ${esc(STATUS[r.status] || r.status)}</small></a></li>`).join('');
+  } catch { $('recent').hidden = true; }
+}
+
+function route() {
+  const hash = location.hash.slice(1) || '/';
+  const runMatch = hash.match(/^\/runs\/(.+)$/);
+  const stockMatch = hash.match(/^\/stock\/(.+)$/);
+  $('start').hidden = !(hash === '/' || stockMatch);
+  if (stockMatch) openStock(decodeURIComponent(stockMatch[1]));
+  else if (hash === '/') { $('chosen').hidden = true; $('intro').hidden = false; $('q').value = ''; stock = null; showRecent(); }
+  $('run').hidden = !runMatch;
+  $('runs').hidden = hash !== '/runs';
+  if (runMatch) follow(decodeURIComponent(runMatch[1])); else stopWatching();
+  if (hash === '/runs') showRuns();
+  if (hash === '/') setTimeout(() => $('q').focus(), 0);
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

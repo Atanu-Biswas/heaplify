@@ -1,0 +1,1 @@
+"""Growth potential agent package."""

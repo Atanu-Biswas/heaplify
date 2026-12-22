@@ -1,0 +1,8 @@
+.git
+.env
+venv
+**/__pycache__
+*.egg-info
+virtual_filesystem
+stock_research/unit_test/output
+demo

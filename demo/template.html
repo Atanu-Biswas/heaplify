@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock research agents</title>
+<meta name="description" content="Replay of a multi-agent system that researches a company, checks its own statements and writes a report. Shown with a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--panel:light-dark(#fffaf8,#2a201c);--ink:light-dark(#1a1817,#f8ebe6);--soft:light-dark(#5e4f4a,#c9b3ab);--line:light-dark(#ecc9bf,#4a3932);--teal:light-dark(#0d7680,#4db8c2);--claret:light-dark(#990f3d,#ff8fb0);--on:light-dark(#fff,#10211f);--track:light-dark(#f7ddd5,#3a2c26)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+.tint{background:var(--panel)}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:17em}
+h2{font-size:clamp(25px,3vw,34px);margin-bottom:12px}
+h3{font-size:18px;line-height:1.3}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--teal)}
+.lead{font-size:18px;margin:14px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:44px;padding:11px 18px;border:1.5px solid var(--teal);border-radius:6px;background:none;color:var(--teal);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.main{background:var(--teal);color:var(--on)}
+button:hover,.btn:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+.note{font-size:14px;color:var(--soft);margin:14px 0 0}
+.trace{background:var(--panel);border-radius:10px;margin-top:26px;overflow:hidden}
+.bar{padding:14px 18px;border-bottom:1px solid var(--line);justify-content:space-between}
+.clock{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.clock small{font-size:14px;font-weight:400;color:var(--soft)}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#rows{padding:10px 0;border-right:1px solid var(--line)}
+.agent{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr);gap:12px;width:100%;border:0;border-radius:0;color:var(--ink);padding:9px 18px;text-align:left;align-items:center;font-weight:400}
+.agent:hover{text-decoration:none;background:var(--track)}
+.agent[aria-pressed=true]{background:var(--track)}
+.agent b{display:block;font-weight:600;font-size:15px}
+.agent small{color:var(--soft);font-size:13px}
+.lane{position:relative;height:22px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%}
+.lane i{position:absolute;top:3px;bottom:3px;border-radius:3px;background:var(--teal);min-width:3px}
+.lane i.on{background:var(--claret)}
+.axis{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr);gap:12px;padding:2px 18px;font-size:13px;color:var(--soft)}
+.axis span{display:flex;justify-content:space-between}
+#detail{padding:18px;height:520px;overflow:auto}
+.tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;padding:8px 12px;color:var(--soft);font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -3px var(--teal)}
+ol,ul{margin:0 0 12px;padding-left:22px}li{margin-bottom:7px}
+.kind{font-size:13px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--track);white-space:nowrap}
+.kind.ai{background:var(--claret);color:var(--on)}
+.kind.code{background:var(--teal);color:var(--on)}
+pre{overflow-x:auto;margin:0;font:13px/1.5 ui-monospace,Consolas,monospace}
+#detail pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:14px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.fix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.fix h3{grid-column:1/-1}
+.fix span{display:block;font-size:14px;color:var(--soft)}
+.fix p{margin:2px 0}
+del{color:var(--claret);text-decoration:none}
+.score{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:20px 48px;align-items:start}
+.total{font-size:clamp(72px,9vw,112px);font-weight:800;line-height:.95;color:var(--claret)}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3em;gap:14px;align-items:center;min-height:50px;font-weight:600}
+summary small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.meter{height:14px;background:var(--track);border-radius:3px}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:3px}
+summary em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.crit{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) minmax(0,12em);gap:4px 18px;padding:9px 0;font-size:15px}
+.crit small{color:var(--soft);font-size:13px}
+.report{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px 60px;align-items:center}
+.report img{width:100%;height:auto;display:block;box-shadow:0 10px 30px #0004}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 56px}
+.term{background:#1a1817;color:#f8ebe6;padding:16px 18px;border-radius:8px;margin:0 0 14px}
+@media(max-width:860px){.split,.score,.report,.cols{grid-template-columns:minmax(0,1fr)}#rows{border-right:0;border-bottom:1px solid var(--line)}#detail{height:auto;max-height:none}.fix{grid-template-columns:minmax(0,1fr)}.report img{max-width:320px}}
+@media(max-width:600px){.agent,.axis{grid-template-columns:minmax(0,1fr)}.agent{gap:4px}.crit{grid-template-columns:minmax(0,1fr)}summary{grid-template-columns:minmax(0,1fr) 3em}summary .meter{grid-column:1/-1;grid-row:2;margin-bottom:10px}.bar{gap:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="in">
+  <h1>Seven AI agents research a company and write the report</h1>
+  <p class="lead">One analysis reads stock exchange filings, financial statements and news, and takes about seven minutes. Press play to see it in 50 seconds, then click any agent to see what it received, did and returned.</p>
+  <div class="row">
+    <button class="main" id="play">Play the run</button>
+    <a class="btn" id="pdf1" download="sample_report.pdf">Download sample report (PDF)</a>
+    <a class="btn" href="https://github.com/Atanu-Biswas/heaplify">Code on GitHub</a>
+  </div>
+  <p class="note"><b>This is a replay with a fictional company, not a live service.</b> The timings come from a real run. The company, its figures and the AI answers are example data. <a href="#why">Why there is no live version</a></p>
+
+  <div class="trace">
+    <div class="bar row">
+      <div class="clock"><span id="time">6:40</span> <small id="state">finished, 7 of 7 agents</small></div>
+      <div class="row"><button id="skip" hidden>Skip to the end</button><span>Demo Appliances Ltd</span></div>
+    </div>
+    <div class="split">
+      <div id="rows"></div>
+      <div id="detail"></div>
+    </div>
+  </div>
+</div>
+</header>
+
+<section class="band tint">
+<div class="in">
+  <h2>It finds and corrects its own mistakes</h2>
+  <p>No statement reaches the report unchecked. Code compares every number and date with the cited sources. Then a second AI call checks the meaning. Wrong statements are rewritten and checked again, at most three times. What still fails is left out.</p>
+  <p>For this demo, three mistakes were planted in the first draft. The project's own correction code handled them like this:</p>
+  <div id="fixes"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="in score">
+  <div>
+    <h2>AI grades, code calculates</h2>
+    <div class="total" id="total"></div>
+    <p>out of 100, rated <b id="rating"></b></p>
+  </div>
+  <div>
+    <p>The AI never gives the final score. It copies figures or picks a level from a written scale, five times for each criterion. Code takes the median and calculates the score with fixed weights. A missing fact counts as a neutral 50 and is never guessed.</p>
+    <div id="pillars"></div>
+  </div>
+</div>
+</section>
+
+<section class="band tint">
+<div class="in report">
+  <div>
+    <h2>The result is a report anyone can read</h2>
+    <p>Each run ends with a PDF and an HTML version. They contain only checked statements in plain language. Agent names, confidence levels and other internal details stay in the database.</p>
+    <p class="note" style="margin-bottom:16px">The sample was made by the project's scoring, checking and PDF code. Its text was written for this demo about a fictional company.</p>
+    <a class="btn main" id="pdf2" download="sample_report.pdf">Download sample report (PDF)</a>
+  </div>
+  <img src="data:image/jpeg;base64,__COVER__" alt="First page of the sample report, with the total score, five part scores and the overall assessment">
+</div>
+</section>
+
+<section class="band">
+<div class="in cols">
+  <div>
+    <h2>Run it yourself</h2>
+    <p>With your own keys, you can run the full system on your computer for your own research.</p>
+    <div class="term"><pre>git clone https://github.com/Atanu-Biswas/heaplify.git
+cd heaplify
+python -m venv venv
+source venv/bin/activate
+pip install -e .
+cp .env.example .env     # enter your keys here
+python -m stock_research.api</pre></div>
+    <p>You need Python 3.10 or newer, PostgreSQL, an OpenRouter key for the AI models, an Upstox token for market data, and a Screener account for the financial history. Every analysis uses some of your OpenRouter credit. The README explains each setting.</p>
+  </div>
+  <div id="why">
+    <h2>Why there is no live version</h2>
+    <p>In India, offering research or ratings on listed shares to the public can require registration with the regulator SEBI as a research analyst. This project is not registered.</p>
+    <p>So this page shows no real company and gives no opinion on any share. It demonstrates the software and is not investment advice. If you run the code yourself, you are responsible for how you use and share the results, and for the terms of the data providers.</p>
+    <h3 style="margin-top:22px">Built with</h3>
+    <p>Python, LangGraph, FastAPI, PostgreSQL, OpenRouter, Langfuse tracing and WeasyPrint. More than 200 automated tests.</p>
+  </div>
+</div>
+</section>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pdf='data:application/pdf;base64,__PDF__';$('pdf1').href=$('pdf2').href=pdf;
+const R=D.results,END=400,SPEED=8;
+// Start and end in seconds, as measured in a real run. The last bar includes the PDF.
+const A=[
+ {id:'financial',n:'Financial performance',s:0,e:137,job:'Judges revenue, margins, profit and the return on capital over up to ten years.',
+  inp:['Stock symbol','Financial statements from Upstox','Excel history from Screener'],
+  steps:[['code','Merge both data sources and mark figures that contradict each other'],['code','Calculate growth rates, margins and returns'],['ai','Write a detailed report from the calculated figures'],['ai','Shorten it to a summary for the other agents']]},
+ {id:'financial_health',n:'Financial health',s:0,e:76,job:'Checks debt, short-term liquidity and cash flow, and gives a health score.',
+  inp:['Stock symbol','Balance sheet and cash flow from Upstox','Excel history from Screener'],
+  steps:[['code','Calculate debt ratios, interest cover and free cash flow'],['ai','Write a report and grade the financial strength'],['ai','Shorten it to a summary for the other agents']]},
+ {id:'valuation',n:'Valuation',s:0,e:62,job:'Compares the price of the share with earnings, with its own past and with peers.',
+  inp:['Stock symbol','Share prices from Upstox','Financial statements and Excel history'],
+  steps:[['code','Calculate today\'s and past price multiples'],['code','Check which multiples may be compared with each other'],['ai','Write a report about the valuation'],['ai','Shorten it to a summary for the other agents']]},
+ {id:'management_governance',n:'Management and governance',s:0,e:7,job:'Reads official filings about the board, owners, related parties and sustainability.',
+  inp:['Stock symbol','Four kinds of filings from the National Stock Exchange'],
+  steps:[['code','Look for new or changed filings and store each version in PostgreSQL'],['ai','Summarise new filings only'],['code','Return the stored summaries']],
+  more:'It needed only 7 seconds here because all filings of this company were already summarised in the database. The first analysis of a company takes longer.'},
+ {id:'news',n:'News and events',s:0,e:87,job:'Finds the important events of the past year.',
+  inp:['Stock symbol','Articles from Yahoo Finance'],
+  steps:[['code','Collect articles and keep those that name the company'],['ai','Sort out articles that are about something else'],['ai','Extract events, each with its source'],['code','Compare numbers and dates with the articles'],['ai','Check the meaning of each statement']]},
+ {id:'growth_potential',n:'Growth potential',s:138,e:269,wait:1,job:'Studies what can raise or slow down growth, and searches the web for what is still unknown.',
+  inp:['Results of the five agents above','Web search'],
+  steps:[['ai','Decide which questions the other agents left open'],['web','Search the web, in at most three rounds'],['ai','After each round, decide if something important is still missing'],['ai','Write the report with a source for each statement'],['code','Check numbers and sources, and ask for a correction if needed']]},
+ {id:'finalize',n:'Final agent',s:269,e:400,wait:1,job:'Scores the company and writes the public report.',
+  inp:['Results of all six agents'],
+  steps:[['ai','Grade 19 criteria, five times at the same moment'],['code','Take the median and calculate the score'],['ai','Write the report'],['code','Check every number and date, and look for internal wording'],['ai','Check the meaning, then correct wrong statements'],['code','Create the PDF']]}];
+const KIND={ai:'AI',code:'Code',web:'Web'},clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let now=END,sel='growth_potential',tab='Output',timer=0,follow=false;
+
+$('rows').innerHTML='<div class="axis"><b></b><span><i>0:00</i><i>3:20</i><i>6:40</i></span></div>'+A.map(a=>`<button class="agent" data-id="${a.id}"><span><b>${a.n}</b><small></small></span><span class="lane"><i></i></span></button>`).join('')+'<p class="note" style="padding:0 18px">The first five agents work at the same time. The growth agent waits for all of them and looks only for what they did not find. The final agent then uses all six results.</p>';
+const label=k=>esc(k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()).replace(/\broce\b/i,'ROCE').replace(/\bebitda\b/i,'EBITDA').replace(/\beps\b/i,'EPS').replace(/^Ev to/,'EV to').replace(/ percent$/,' (%)'));
+const num=v=>typeof v==='number'?v.toLocaleString('en-IN'):esc(v);
+function output(a){
+  const r=R[a.id];
+  if(a.id==='finalize')return `<p>${esc(r.summary.overview.text)}</p><p><b>Score: ${r.score.total} of 100, ${esc(r.score.rating)}.</b> ${r.corrections} statements of the first draft were corrected before the report was created.</p>`;
+  if(r.sources&&!Array.isArray(r.sources))return Object.entries(r.sources).map(([k,v])=>`<h3>${label(k.split('/')[1])}</h3><p>${esc(v.records[0].summary)}</p>`).join('');
+  const years=[],facts=[];let text='';
+  if(r.research)text+=`<h3>Questions it asked</h3><ul>${r.research.searched.map(q=>`<li>${esc(q.question)} <small>(round ${q.round})</small></li>`).join('')}</ul>`;
+  for(const [k,v] of Object.entries(r.summary)){
+    if(k==='overall_assessment')text=`<p>${esc(v)}</p>`+text;
+    else if(Array.isArray(v))text+=`<h3>${label(k)}</h3><ul>${v.map(x=>`<li>${esc(x.text||x)}</li>`).join('')}</ul>`;
+    else if(typeof v==='object'&&Object.keys(v).length>3)years.push([k,v]);
+    else facts.push([k,typeof v==='object'?Object.values(v)[0]:v]);
+  }
+  if(years.length){const y=['FY2022','FY2023','FY2024','FY2025','FY2026'];text+=`<div class="scroll"><table><tr><th></th>${y.map(x=>`<th>${x}</th>`).join('')}</tr>${years.map(([k,v])=>`<tr><td>${label(k)}</td>${y.map(x=>`<td>${x in v?num(v[x]):''}</td>`).join('')}</tr>`).join('')}</table></div>`}
+  return text+`<table>${facts.map(([k,v])=>`<tr><td>${label(k)}</td><td>${num(v)}</td></tr>`).join('')}</table>`;
+}
+function detail(){
+  const a=A.find(x=>x.id===sel),done=now>=a.e,started=now>=a.s;
+  let body;
+  if(tab==='Work')body=`<h3>Receives</h3><ul>${a.inp.map(x=>`<li>${x}</li>`).join('')}</ul><h3>Does</h3><ol>${a.steps.map(([k,t])=>`<li><span class="kind ${k}">${KIND[k]}</span> ${t}</li>`).join('')}</ol>${a.more?`<p>${a.more}</p>`:''}`;
+  else if(!done)body=`<p>${started?'Still working. The output appears when the agent is finished.':'Waiting for the agents above.'}</p>`;
+  else body=tab==='JSON'?`<pre>${esc(JSON.stringify(R[a.id],null,2))}</pre>`:output(a);
+  $('detail').innerHTML=`<h3>${a.n}</h3><p>${a.job}</p><div class="tabs" role="tablist">${['Work','Output','JSON'].map(t=>`<button role="tab" id="tab${t}" aria-selected="${t===tab}" data-tab="${t}">${t==='Work'?'How it works':t}</button>`).join('')}</div>${body}`;
+}
+let seen='';
+function draw(){
+  const done=A.filter(a=>now>=a.e).length;
+  for(const a of A){
+    const b=document.querySelector(`[data-id=${a.id}]`),i=b.querySelector('i'),t=Math.min(now,a.e);
+    b.setAttribute('aria-pressed',a.id===sel);
+    b.querySelector('small').textContent=now>=a.e?`${a.e-a.s} s`:now>=a.s?'working':'waiting';
+    i.style.cssText=`left:${a.s/END*100}%;width:${Math.max(0,t-a.s)/END*100}%`;
+    i.hidden=now<a.s;i.className=now<a.e?'on':'';
+  }
+  $('time').textContent=clock(now);
+  $('state').textContent=`${done===7?'finished':'running'}, ${done} of 7 agents`;
+  const key=sel+tab+done+A.filter(a=>now>=a.s).length;
+  if(key!==seen){seen=key;detail()}
+}
+function stop(){cancelAnimationFrame(timer);timer=0;now=END;$('skip').hidden=true;$('play').textContent='Play again';draw()}
+function play(){
+  cancelAnimationFrame(timer);now=0;follow=true;sel='financial';tab='Work';$('skip').hidden=false;$('play').textContent='Restart';
+  let last=performance.now();
+  const step=t=>{
+    now=Math.min(END,now+Math.min(t-last,250)/1000*SPEED);last=t;
+    // Show each agent when it finishes, until the visitor chooses one.
+    if(follow){const f=A.filter(a=>now>=a.e).sort((x,y)=>y.e-x.e)[0],w=A.find(a=>a.wait&&now>=a.s&&now<a.e);
+      if(w&&now-w.s>50){sel=w.id;tab='Work'}else if(f){sel=f.id;tab='Output'}}
+    if(now>=END)return stop();
+    draw();timer=requestAnimationFrame(step)};
+  draw();timer=requestAnimationFrame(step);
+  document.querySelector('.trace').scrollIntoView({block:'start'});
+}
+$('play').onclick=play;$('skip').onclick=stop;
+$('rows').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;follow=false;draw();if(innerWidth<861)$('detail').scrollIntoView({block:'start'})}};
+$('detail').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;follow=false;draw();$('tab'+tab).focus()}};
+draw();
+
+const FOUND=['A wrong number, found by code','Internal wording, found by code','A right number with a wrong meaning, found by the AI check'];
+$('fixes').innerHTML=D.corrections.map((c,i)=>`<div class="fix"><h3>${FOUND[i]}</h3><p><span>First draft</span><del>${esc(c.before)}</del></p><p><span>Problem reported</span>${esc(c.problem)}</p><p><span>Published</span>${esc(c.after)}</p></div>`).join('');
+$('total').textContent=D.total;$('rating').textContent=D.rating;
+$('pillars').innerHTML=D.pillars.map((p,i)=>`<details${i===1?' open':''}><summary><span>${esc(p.name)}<small>${p.weight}% of the score</small></span><span class="meter"><i style="width:${p.score}%"></i></span><em>${p.score}</em></summary>${p.criteria.map(c=>`<div class="crit"><span><b>${esc(c.name)}</b><br><small>${c.weight}% of this part</small></span><span>${esc(c.evidence)}</span><span><b>${c.points} points</b><br><small>${c.runs?'Five gradings: '+c.runs.join(', '):'Calculated from the figures'}</small></span></div>`).join('')}</details>`).join('');
+}
+</script>
+</body>
+</html>

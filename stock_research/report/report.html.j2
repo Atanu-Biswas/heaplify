@@ -1,0 +1,123 @@
+{# The public report. Show nothing from the state here that readers should not see:
+   no agent names, checks, confidence, coverage or scoring details. #}
+{% macro items(entries) %}
+<ul>{% for entry in entries %}<li>{{ entry.text }}</li>{% endfor %}</ul>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ company or symbol }} – Stock research report</title>
+<style>
+:root {
+  --ink: #191919; --muted: #666666; --line: #e1e4e8; --surface: #ffffff; --soft: #f4f7fb;
+  --brand: #0e3d7e; --series: #257de0; --track: #cce3fd;
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 900px; padding: 32px 24px 64px; background: var(--surface); color: var(--ink);
+  font: 15px/1.55 "Noto Sans", "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
+h1, h2, h3, h4, h5 { line-height: 1.25; color: var(--brand); break-after: avoid; margin: 1.4em 0 .5em; }
+h1 { font-size: 34px; margin: 0; } h2 { font-size: 24px; padding-bottom: 6px; border-bottom: 2px solid var(--brand); }
+h3 { font-size: 17px; } h4, h5 { font-size: 15px; color: var(--ink); }
+p { margin: 0 0 .7em; } ul { margin: 0 0 1em; padding-left: 20px; } li { margin-bottom: .45em; }
+a { color: #1757ac; overflow-wrap: anywhere; font-size: .88em; }
+.kicker { color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.cover header { border-bottom: 2px solid var(--brand); padding-bottom: 16px; margin-bottom: 20px; }
+.cover .company { font-size: 18px; color: var(--muted); }
+.hero { display: flex; gap: 28px; align-items: center; background: var(--soft); border-radius: 10px; padding: 20px 24px; }
+.hero .total { flex: 0 0 170px; }
+.hero .number { font-size: 60px; font-weight: 700; line-height: 1; color: var(--brand); }
+.hero .of { color: var(--muted); } .hero .rating { font-size: 19px; font-weight: 600; margin-top: 8px; text-transform: capitalize; }
+.hero .pillars { flex: 1; } .pillar { margin-bottom: 10px; } .pillar .name { display: flex; justify-content: space-between; font-size: 14px; }
+.meter { display: flex; align-items: center; gap: 10px; }
+.track { flex: 1; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.fill { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--series); }
+.meter .value { flex: 0 0 38px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.overview { font-size: 16px; margin-top: 20px; }
+.columns { display: flex; gap: 28px; } .columns > div { flex: 1; min-width: 0; }
+footer { color: var(--muted); font-size: 12px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 640px) { .hero, .columns { flex-direction: column; align-items: stretch; } .hero .total { flex: none; } }
+@page { size: A4; margin: 18mm 16mm 18mm;
+  @bottom-left { content: "{{ symbol }} · Stock research report"; font: 8pt "Noto Sans", "DejaVu Sans", sans-serif; color: #666; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Noto Sans", "DejaVu Sans", sans-serif; color: #666; } }
+@page :first { margin-top: 14mm; }
+@media print {
+  body { max-width: none; padding: 0; font-size: 9.5pt; } h1 { font-size: 25pt; } h2 { font-size: 16pt; margin-top: 0; } h3 { font-size: 11.5pt; } h4, h5 { font-size: 10pt; }
+  section { margin-top: 9mm; } section.cover { margin-top: 0; } .hero, li { break-inside: avoid; }
+  .overview { font-size: 10.5pt; } .columns { display: block; }
+}
+.references li { margin-bottom: .3em; font-size: .9em; } .site { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <header>
+    <div class="kicker">Stock research report</div>
+    <h1>{{ company or symbol }}</h1>
+    <div class="company">{% if company %}{{ symbol }} · {% endif %}{{ analysis_date | day }}</div>
+  </header>
+
+  {% if score %}
+  <div class="hero">
+    <div class="total">
+      <div class="number">{{ score.total }}</div>
+      <div class="of">out of 100</div>
+      <div class="rating">{{ score.rating }}</div>
+    </div>
+    <div class="pillars">
+      {% for pillar in pillars %}
+      <div class="pillar">
+        <div class="name">{{ pillar.name }}</div>
+        <div class="meter"><span class="track"><span class="fill" style="width: {{ pillar.score }}%"></span></span><span class="value">{{ '%.1f' | format(pillar.score) }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <h3>Overall assessment</h3>
+  <p class="overview">{{ summary.overview.text }}</p>
+  {% if summary.strengths or summary.concerns %}
+  <div class="columns">
+    {% for field in ('strengths', 'concerns') if summary[field] %}
+    <div><h3>{{ lists[field] }}</h3>{{ items(summary[field]) }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% for key, (title, fields) in sections.items() %}
+{% set section = summary.get(key) or {} %}
+{% if section.values() | select | list %}
+<section>
+  <h2>{{ title }}</h2>
+  {% if section.assessment %}<p>{{ section.assessment.text }}</p>{% endif %}
+  {% for field, heading in fields.items() if section.get(field) %}
+  <h3>{{ heading }}</h3>
+  {{ items(section[field]) }}
+  {% endfor %}
+</section>
+{% endif %}
+{% endfor %}
+
+{% if summary.watch_next %}
+<section>
+  <h2>{{ lists.watch_next }}</h2>
+  {{ items(summary.watch_next) }}
+</section>
+{% endif %}
+
+{% if references %}
+<section class="references">
+  <h2>References</h2>
+  <ul>{% for item in references %}<li><a href="{{ item.url }}">{{ item.title }}</a> <span class="site">{{ item.site }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<footer>
+  Prepared with the help of AI from public information, which can be incomplete or contain errors. For information only, not investment advice.
+</footer>
+</body>
+</html>
