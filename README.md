@@ -32,7 +32,7 @@ report as PDF and HTML.
 - **Checked report.** Numbers and dates must exist in the sources, and a second AI call checks
   every statement. Wrong statements are corrected or left out.
 - **Score from code.** The AI grades fixed criteria; the score is calculated in code from the
-  median of five gradings.
+  median of three gradings.
 - **Runs on your computer**, with your own API keys. Nothing is sent anywhere except to the data
   sources, the AI models and, if you set it up, Langfuse.
 - **Traceable.** With [Langfuse](https://langfuse.com), every run has a trace with the tokens and
@@ -102,7 +102,7 @@ summary.
 
 - **The code calculates, not the AI.** Agents grade fixed criteria or copy figures from their
   sources. Ratios, growth rates and the score are calculated in code.
-- **Several gradings.** The final agent grades each stock five times, and the median counts.
+- **Several gradings.** The final agent grades each stock three times, and the median counts.
 - **Checked text.** Numbers and dates in the summary must exist in the sources, and a second AI
   call checks the meaning. Wrong statements are rewritten and checked again.
 - **Missing data is not guessed.** It counts as neutral. A stock with too little data gets no rank.

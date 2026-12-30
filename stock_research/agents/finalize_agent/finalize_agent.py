@@ -28,7 +28,7 @@ from stock_research.progress import step
 from stock_research.state import StockResearchState
 
 # Independent gradings of the same sources; the median removes chance differences.
-SCORING_RUNS = 5
+SCORING_RUNS = 3
 MAX_ATTEMPTS = 2
 # OpenRouter reserves credit for the longest possible answer of every parallel request.
 MAX_ANSWER_TOKENS = 16_000

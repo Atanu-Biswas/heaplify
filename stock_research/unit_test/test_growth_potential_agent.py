@@ -1,4 +1,6 @@
 import json
+import threading
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -94,6 +96,27 @@ class ResearchLoopTest(unittest.TestCase):
         found, search = self.run_research(llm, lambda query: [web_page(query)])
         self.assertEqual(search.call_count, 1)
         self.assertEqual(found["rounds"], 1)
+
+    def test_slow_search_does_not_hold_up_the_round(self):
+        release = threading.Event()
+
+        def search(query):
+            if "slow" in query:
+                release.wait(5)
+                return [web_page("late")]
+            return [web_page(query)]
+
+        llm = FakeLLM(lambda number: ["fast results", "slow outlook"] if number == 1 else [])
+        started = time.monotonic()
+        try:
+            with patch.object(module, "ROUND_SEARCH_SECONDS", 0.2):
+                found, _ = self.run_research(llm, search)
+        finally:
+            release.set()
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertEqual([page["url"] for page in found["pages"]], ["fast results"])
+        self.assertIn("slow outlook", found["errors"][0])
+        self.assertEqual([item["pages_found"] for item in found["searched"]], [1, 0])
 
     def test_stops_when_a_round_finds_no_new_page(self):
         found, _ = self.run_research(FakeLLM(), lambda query: [web_page("same")])

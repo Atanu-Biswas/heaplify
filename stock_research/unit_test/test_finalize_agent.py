@@ -274,6 +274,26 @@ class FinalizeTest(unittest.TestCase):
         second = [m for skill, m in llm.requests if "Public Report" in skill][1]
         self.assertIn("not the required JSON", second[-1].content)
 
+    def test_list_items_as_plain_strings_are_asked_for_again(self):
+        plain = summary(strengths=["Revenue grew 12%."], news={"assessment": None,
+                                                                "events": ["ROCE was 18%."]})
+        llm = FakeLLM(summaries=[plain, summary()])
+        update = run(llm)
+        self.assertEqual(update["research_status"], "completed")
+        self.assertEqual(len(update["final_report"]["summary"]["strengths"]), 1)
+        second = [m for skill, m in llm.requests if "Public Report" in skill][1]
+        self.assertIn("strengths: item 1", second[-1].content)
+        self.assertIn("news.events: item 1", second[-1].content)
+
+    def test_list_items_that_stay_plain_strings_are_reported(self):
+        update = run(FakeLLM(summaries=[summary(strengths=["Revenue grew 12%."])]))
+        self.assertEqual(update["research_status"], "partial")
+        self.assertIn("not in the required form: strengths", update["errors"][0])
+        # The rest of the report is still published.
+        self.assertEqual(update["final_summary"], "Revenue grew 12%.")
+        self.assertEqual(update["final_report"]["summary"]["strengths"], [])
+        self.assertEqual(len(update["final_report"]["summary"]["business"]["segments"]), 1)
+
     def test_internal_words(self):
         for text in ("see growth_potential", "in W12", "a score of 72 out of 100", "data confidence",
                      "the figure is provisional", "net profit is unavailable", "sources; the sources",

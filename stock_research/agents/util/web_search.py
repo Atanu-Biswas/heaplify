@@ -16,7 +16,8 @@ from stock_research.config.settings import settings
 
 MAX_RESULTS = 4
 MAX_PAGE_CHARACTERS = 5_000
-TIMEOUT = 90
+# A search that takes longer is skipped by the growth agent anyway.
+TIMEOUT = 30
 
 
 class WebSearchError(RuntimeError):

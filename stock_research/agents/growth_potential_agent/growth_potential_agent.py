@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import wait
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,8 @@ MAX_ROUNDS = 3
 FIRST_ROUND_SEARCHES = 6
 LATER_ROUND_SEARCHES = 3
 SAME_SEARCH_SHARE = 0.7
+# Most searches take under 10 s, but now and then one takes 80 s or more.
+ROUND_SEARCH_SECONDS = 25
 MAX_REPORT_ATTEMPTS = 2
 # A thinner report usually means that the LLM skipped most of the sources.
 MIN_ITEMS = {"current_growth": 2, "growth_drivers": 2, "growth_risks": 2, "analyst_views": 1}
@@ -144,14 +147,24 @@ def research(
             step(f"Searching: {item['query']}")
         # As a runnable, every search is a step of its own in the trace.
         search = RunnableLambda(lambda query: search_web(query), name="web_search")
-        with ContextThreadPoolExecutor(len(chosen)) as pool:
-            futures = [pool.submit(search.invoke, item["query"]) for item in chosen]
+        pool = ContextThreadPoolExecutor(len(chosen))
+        futures = [pool.submit(search.invoke, item["query"]) for item in chosen]
+        # A single slow search must not hold up the whole round; its result is not waited for.
+        done, _ = wait(futures, timeout=ROUND_SEARCH_SECONDS)
+        pool.shutdown(wait=False, cancel_futures=True)
         for item, future in zip(chosen, futures):
-            try:
-                found = future.result()
-            except WebSearchError as exc:
-                errors.append(str(exc))
+            if future not in done:
+                errors.append(
+                    f"Web search for {item['query']!r} took longer than "
+                    f"{ROUND_SEARCH_SECONDS} s and was skipped"
+                )
                 found = []
+            else:
+                try:
+                    found = future.result()
+                except WebSearchError as exc:
+                    errors.append(str(exc))
+                    found = []
             searched.append({**item, "round": rounds, "pages_found": len(found)})
             for page in found:
                 pages.setdefault(page["url"], {

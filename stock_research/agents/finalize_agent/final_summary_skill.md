@@ -52,7 +52,9 @@ only for checking and are not published.
 ```json
 {
   "overview": {"text": "5 to 7 sentences: what the company does, how it is doing, its main strengths and risks, and what decides its future", "sources": ["financial", "growth_potential"]},
-  "strengths": [],
+  "strengths": [
+    {"text": "1 or 2 sentences with one strength, its figure and its period", "sources": ["financial_health"]}
+  ],
   "concerns": [],
   "financial_performance": {"assessment": {}, "strengths": [], "concerns": []},
   "financial_health": {"assessment": {}, "strengths": [], "concerns": []},
@@ -65,6 +67,8 @@ only for checking and are not published.
 }
 ```
 
+- Every entry of every list is such an item, never a plain string: an item without
+  `sources` cannot be checked and is not published.
 - `assessment`: one item with 3 to 5 sentences that give the overall picture of the section.
 - Inside a text use only single quotes, never double quotes.
 - Every list: 3 to 6 items of 1 or 2 sentences, most important first. `events` up to 10 items,

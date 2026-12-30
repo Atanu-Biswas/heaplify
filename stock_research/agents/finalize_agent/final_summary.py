@@ -70,9 +70,52 @@ def internal_words(text: str) -> list[str]:
     return sorted({match.group(0) for match in _INTERNAL.finditer(text)})
 
 
+def _is_item(value: Any) -> bool:
+    return isinstance(value, dict) and isinstance(value.get("text"), str) and bool(
+        value["text"].strip()
+    )
+
+
+def form_problems(report: dict[str, Any]) -> list[str]:
+    """Places where the report is not in the required form.
+
+    An item in the wrong form cannot be checked against its sources and would be left out,
+    so the answer is asked for again instead.
+    """
+    if not _is_item(report.get("overview")):
+        return ["overview must be one item {'text': ..., 'sources': [...]}"]
+    places: list[tuple[str, Any, bool]] = [(field, report.get(field), True) for field in LISTS]
+    for section, (_, fields) in SECTIONS.items():
+        content = report.get(section)
+        if content is None:
+            continue
+        if not isinstance(content, dict):
+            places.append((section, content, False))
+            continue
+        assessment = content.get("assessment")
+        if assessment not in (None, {}) and not _is_item(assessment):
+            places.append((f"{section}.assessment", assessment, False))
+        places += [(f"{section}.{field}", content.get(field), True) for field in fields]
+    problems = []
+    for place, value, is_list in places:
+        if not is_list:
+            problems.append(f"{place} must be an object, with items {{'text', 'sources'}}")
+        elif value is None:
+            continue
+        elif not isinstance(value, list):
+            problems.append(f"{place} must be a list")
+        else:
+            wrong = [str(number) for number, item in enumerate(value, 1) if not _is_item(item)]
+            if wrong:
+                problems.append(f"{place}: item {', '.join(wrong)} must be "
+                                "{'text': ..., 'sources': [...]}, not a plain string")
+    return problems
+
+
 def _write(
     company: dict[str, Any], score: dict[str, Any], sources: list[dict[str, Any]], llm: Any
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], list[str]]:
+    """The report as the LLM wrote it, and the places that are still in the wrong form."""
     payload = {
         "company": company,
         "rating": {
@@ -91,22 +134,32 @@ def _write(
     ]
     messages = request
     error: Exception | None = None
+    # The answer with the fewest form problems, if none is fully right.
+    best: tuple[dict[str, Any], list[str]] | None = None
     for _ in range(MAX_ATTEMPTS):
         try:
             answer = llm.invoke(messages)
             # The same request would give the same broken answer again.
             messages = [*request, answer]
             report = extract_json_object(answer)
-            if not isinstance(report.get("overview"), dict):
-                raise ValueError("the report has no overview")
-            return report
+            problems = form_problems(report)
+            if not problems:
+                return report, []
+            if _is_item(report.get("overview")) and (
+                best is None or len(problems) < len(best[1])
+            ):
+                best = report, problems
+            raise ValueError("; ".join(problems))
         except Exception as exc:
             error = exc
             if len(messages) > len(request):
                 messages = [*messages[:len(request) + 1], HumanMessage(content=(
                     f"This is not the required JSON object: {exc}. Return the complete object "
-                    "again as valid JSON."
+                    "again as valid JSON, with every item in the form "
+                    "{\"text\": \"...\", \"sources\": [\"...\"]}."
                 ))]
+    if best is not None:
+        return best
     raise RuntimeError(f"The LLM returned no valid report: {error}")
 
 
@@ -243,7 +296,10 @@ def write_summary(
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[str]]:
     """Return the checked report, the corrections made, and what had to be left out."""
     step("Writing the report")
-    statements, log, issues = _correct(_statements(_write(company, score, sources, llm)), sources, llm)
+    written, form_issues = _write(company, score, sources, llm)
+    statements, log, issues = _correct(_statements(written), sources, llm)
+    # Items in the wrong form are left out; say so instead of losing them unnoticed.
+    issues = [f"left out, not in the required form: {problem}" for problem in form_issues] + issues
 
     def items(section: str | None, field: str) -> list[dict[str, Any]]:
         return [
