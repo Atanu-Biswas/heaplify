@@ -8,11 +8,13 @@ pages are used here; the answer of the search model is ignored.
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 
 import requests
 
 from stock_research.config.settings import settings
+from stock_research.progress import step
 
 MAX_RESULTS = 4
 MAX_PAGE_CHARACTERS = 5_000
@@ -28,6 +30,7 @@ def search_web(query: str, max_results: int = MAX_RESULTS) -> list[dict[str, str
     """Search once and return the pages as {"title", "url", "content"}."""
     if not (settings.OPEN_ROUTER_API_KEY and settings.OPEN_ROUTER_SUMMARY_MODEL):
         raise WebSearchError("OPEN_ROUTER_API_KEY or OPEN_ROUTER_SUMMARY_MODEL is not configured")
+    started = time.monotonic()
     try:
         response = requests.post(
             f"{settings.OPENROUTER_BASE_URL}/chat/completions",
@@ -46,6 +49,7 @@ def search_web(query: str, max_results: int = MAX_RESULTS) -> list[dict[str, str
                     "parameters": {"max_results": max_results, "max_total_results": max_results},
                 }],
                 "max_tokens": 400,
+                "usage": {"include": True},
             },
             timeout=TIMEOUT,
         )
@@ -64,4 +68,19 @@ def search_web(query: str, max_results: int = MAX_RESULTS) -> list[dict[str, str
                 "url": url,
                 "content": content[:MAX_PAGE_CHARACTERS],
             })
+    usage = response.json().get("usage")
+    usage = usage if isinstance(usage, dict) else {}
+    # For the live view: what the search cost, as far as OpenRouter reports it.
+    figures = {
+        name: usage.get(key) for name, key in (
+            ("input_tokens", "prompt_tokens"), ("output_tokens", "completion_tokens"),
+            ("cost", "cost"),
+        )
+        if isinstance(usage.get(key), (int, float)) and not isinstance(usage.get(key), bool)
+    }
+    step(
+        f"Found {len(pages)} page{'' if len(pages) == 1 else 's'} for: {query}",
+        search=query, state="done", pages=len(pages),
+        seconds=round(time.monotonic() - started, 1), **figures,
+    )
     return list(pages.values())

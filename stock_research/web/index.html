@@ -63,19 +63,112 @@ ol{margin:10px 0 14px;padding-left:22px}li{margin-bottom:6px}
 .pill.failed{background:var(--claret);color:var(--on)}
 .pill.completed{background:var(--ok);color:var(--on)}
 .clock{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
-.agents{padding:8px 0}
-.agent{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;border:0;border-radius:0;color:var(--ink);padding:10px 18px;font-weight:400;align-items:start;min-height:0}
-.agent:hover,.agent[aria-pressed=true]{background:var(--track)}
-.agent b{font-weight:600}
-.agent small{grid-column:2/4;color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agent .time{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
-.dot{width:14px;height:14px;border-radius:50%;margin-top:5px;border:2px solid var(--line)}
-.dot.working{border-color:var(--teal);border-top-color:transparent;animation:spin 1s linear infinite}
-.dot.done{background:var(--ok);border-color:var(--ok)}
-.dot.failed{background:var(--claret);border-color:var(--claret)}
+.flow{position:relative;display:grid;gap:46px;padding:clamp(18px,2.6vw,30px);overflow:hidden;--node:light-dark(#fff,#231a17)}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires .base{fill:none;stroke:var(--line);stroke-width:2;transition:stroke .5s}
+#wires .dots{fill:none;stroke:var(--teal);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 14;opacity:0}
+#wires .ready .base{stroke:color-mix(in srgb,var(--soft) 45%,transparent)}
+#wires .live .base{stroke:color-mix(in srgb,var(--teal) 35%,transparent)}
+#wires .live .dots{opacity:1;animation:march .9s linear infinite}
+#wires .done .base{stroke:var(--ok);stroke-width:2.5}
+@keyframes march{to{stroke-dashoffset:-14}}
+.stage{position:relative;z-index:1}
+.stage-label{display:flex;width:fit-content;background:var(--panel);padding:2px 10px 2px 0;border-radius:4px;gap:8px;align-items:center;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin:0 0 10px;max-width:none}
+.stage-label i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--track);color:var(--ink);font-size:12px}
+.row5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.row5 .feed li:nth-last-child(n+4){display:none}
+.slot{margin:0 auto;width:100%}.slot.wide{max-width:780px}.slot.mid{max-width:640px}.slot.narrow{max-width:420px}
+.node{--c:var(--line);position:relative;display:block;background:var(--node);border:1.5px solid var(--c);border-radius:12px;padding:12px 14px;color:var(--ink);transition:border-color .5s,transform .2s,opacity .5s}
+.node[data-agent]{cursor:pointer}
+.node[data-agent]:hover{transform:translateY(-2px)}
+.node[aria-pressed=true]{box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 45%,transparent)}
+.node.waiting{opacity:.72}
+.node.working{--c:var(--teal);animation:glow 2.2s ease-out infinite}
+.node.done{--c:var(--ok)}.node.failed{--c:var(--claret)}
+@keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--teal) 40%,transparent)}70%,100%{box-shadow:0 0 0 12px transparent}}
+.n-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
+.n-head small{grid-column:1/-1;font-size:12.5px;color:var(--soft);line-height:1.35}
+.n-title b{display:block;font-size:15px;line-height:1.25}
+.ico{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--track);color:var(--ink);transition:background .5s,color .5s}
+.ico svg{width:20px;height:20px}
+.node.working .ico{color:var(--teal)}
+.node.working .ico::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--teal);border-right-color:var(--teal);animation:spin 1.1s linear infinite}
+.node.done .ico{background:var(--ok);color:var(--on)}
+.node.failed .ico{background:var(--claret);color:var(--on)}
+.badge{position:absolute;top:-11px;right:12px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--track);color:var(--soft);white-space:nowrap;border:1.5px solid var(--node)}
+.node.working .badge{background:var(--teal);color:var(--on)}
+.node.done .badge{background:var(--ok);color:var(--on);animation:pop .4s ease-out}
+.node.failed .badge{background:var(--claret);color:var(--on)}
+.srcs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 0}
+.src{font-size:11.5px;padding:1px 7px;border-radius:5px;border:1px solid var(--line);color:var(--soft)}
+.node.working .src{border-color:color-mix(in srgb,var(--teal) 50%,var(--line));color:var(--ink)}
+.now{font-size:13px;margin-top:9px;min-height:2.7em;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--soft)}
+.node.working .now{color:var(--ink)}
+.think{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
+.think i{width:5px;height:5px;border-radius:50%;background:var(--teal);animation:bounce 1s ease-in-out infinite}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-4px);opacity:1}}
+.stats{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--soft);margin-top:8px;font-variant-numeric:tabular-nums}
+.stats:empty{display:none}
+.stats b{color:var(--ink);font-weight:600}
+.feed{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:4px;font-size:12px;color:var(--soft)}
+.feed:empty{display:none}
+.feed li{margin:0;display:grid;grid-template-columns:7px minmax(0,1fr);gap:7px;line-height:1.35}
+.feed li::before{content:'';width:7px;height:7px;border-radius:50%;margin-top:5px;background:var(--line)}
+.feed li.ai::before{background:var(--teal)}.feed li.search::before{background:var(--ok)}.feed li.error::before{background:var(--claret)}
+.feed li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.feed li.new{animation:slidein .45s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateY(6px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.rounds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12px;color:var(--soft);align-items:center}
+.rounds:empty{display:none}
+.rounds span{padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
+.rounds span.cur{border-color:var(--teal);color:var(--teal);font-weight:600}
+.rounds span.past{border-color:var(--ok);color:var(--ok)}
+.rounds em{font-style:normal;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips:empty{display:none}
+.chip{display:inline-flex;gap:6px;align-items:center;max-width:100%;font-size:12.5px;border-radius:999px;padding:3px 10px 3px 5px;background:var(--track);animation:pop .4s ease-out}
+.chip .q{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34ch}
+.chip svg{width:16px;height:16px;flex:none}
+.chip b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip b:empty{display:none}
+.chip.searching{background:linear-gradient(90deg,var(--track) 30%,color-mix(in srgb,var(--teal) 24%,var(--track)) 50%,var(--track) 70%) 0 0/250% 100%;animation:pop .4s ease-out,shimmer 1.6s linear infinite}
+.chip.searching svg{color:var(--teal);animation:spin 2.5s linear infinite}
+.chip.done svg{color:var(--ok)}
+.chip.skipped,.chip.failed{opacity:.65}
+.chip.failed svg{color:var(--claret)}
+@keyframes shimmer{to{background-position:-250% 0}}
+.phases{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:10px 0 0;padding:0}
+.phases li{margin:0;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--track);color:var(--soft)}
+.phases li.past{background:color-mix(in srgb,var(--ok) 22%,var(--track));color:var(--ink)}
+.phases li.past::before{content:'✓ ';color:var(--ok);font-weight:800}
+.phases li.cur{background:var(--teal);color:var(--on);animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 25%,transparent)}}
+.score{display:flex;align-items:baseline;gap:8px;margin-top:10px;animation:pop .5s ease-out}
+.score b{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.score span{color:var(--soft);font-size:14px}
+.paper{position:relative;width:74px;height:92px;margin:12px auto 4px;border-radius:6px;background:light-dark(#fff,#2f2521);border:1.5px solid var(--line);padding:12px 10px;display:grid;gap:7px;align-content:start}
+.paper i{height:5px;border-radius:3px;background:var(--line);width:var(--w);transform-origin:left}
+.node.working .paper i{background:var(--teal);animation:write 1.6s ease-in-out infinite;animation-delay:calc(var(--n) * .18s)}
+.node.done .paper i{background:var(--ok)}
+@keyframes write{0%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.actions:empty{display:none}
+.actions .btn{min-height:38px;padding:7px 14px;font-size:14px}
+.rec{display:flex;flex-wrap:wrap;gap:4px 28px;margin:10px 0 0;font-size:13.5px}
+.rec div{display:flex;gap:8px}.rec dt{color:var(--soft)}.rec dd{margin:0;overflow-wrap:anywhere}
+.totals{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:-18px}
+.tile{background:var(--node);border-radius:10px;padding:10px 14px;border:1px solid var(--line)}
+.tile small{display:block;font-size:12.5px;color:var(--soft)}
+.tile b{display:block;font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+#packets{position:absolute;inset:0;pointer-events:none;z-index:4}
+.packet{position:absolute;left:0;top:0;offset-anchor:50% 50%;offset-rotate:0deg;display:flex;gap:5px;align-items:center;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 10px 4px 7px;border-radius:999px;background:var(--teal);color:var(--on);box-shadow:0 6px 16px #0004;animation:fly 1.7s cubic-bezier(.45,0,.25,1) both}
+.packet svg{width:14px;height:14px}
+.packet.result{background:var(--ok)}
+@keyframes fly{0%{offset-distance:0%;opacity:0;scale:.5}12%{opacity:1;scale:1}85%{opacity:1;scale:1}100%{offset-distance:100%;opacity:0;scale:.6}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.log{height:520px;overflow:auto;padding:0;font-size:14px}
+.log{height:380px;overflow:auto;padding:0;font-size:14px;margin-top:18px}
 .log h3{position:sticky;top:0;background:var(--panel);padding:16px 18px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .log h3 button{min-height:32px;padding:4px 10px;font-size:14px}
 .log ol{list-style:none;margin:0;padding:0 18px 16px}
@@ -95,9 +188,11 @@ ol{margin:10px 0 14px;padding-left:22px}li{margin-bottom:6px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
 td a{font-weight:600}
-@media(max-width:860px){.grid,.steps{grid-template-columns:minmax(0,1fr)}.log{height:360px}}
+@media(max-width:1020px){.row5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}.log{height:340px}}
+@media(max-width:760px){.row5{grid-template-columns:minmax(0,1fr)}.totals{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}#wires,#packets{display:none}.flow{gap:28px}}
 @media(max-width:560px){.log li{grid-template-columns:4em minmax(0,1fr)}.log .a{display:none}#results li{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.dot.working{animation:none;border-top-color:var(--teal)}}
+@media(prefers-reduced-motion:reduce){.flow *,.flow *::before,.flow *::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -175,12 +270,34 @@ td a{font-weight:600}
       </div>
       <div><span class="pill" id="r-status"></span> <span class="clock" id="r-clock">0:00</span></div>
     </div>
-    <div class="grid">
-      <div class="panel agents" id="agents"></div>
-      <div class="panel log">
-        <h3><span id="log-title">What is happening</span><button id="log-all" hidden>Show all agents</button></h3>
-        <ol id="log"></ol>
+    <div class="panel flow" id="flow">
+      <svg id="wires" aria-hidden="true"></svg>
+      <div class="totals" id="totals"></div>
+      <div class="stage">
+        <p class="stage-label"><i>1</i>The company record goes to the agents</p>
+        <div class="node" id="n-input"></div>
       </div>
+      <div class="stage">
+        <p class="stage-label"><i>2</i>Five agents work at the same time</p>
+        <div class="row5" id="row5"></div>
+      </div>
+      <div class="stage">
+        <p class="stage-label"><i>3</i>Web research on what the others did not find</p>
+        <div class="slot wide" id="slot-growth"></div>
+      </div>
+      <div class="stage">
+        <p class="stage-label"><i>4</i>The final agent reads every result</p>
+        <div class="slot mid" id="slot-finalize"></div>
+      </div>
+      <div class="stage">
+        <p class="stage-label"><i>5</i>The report</p>
+        <div class="slot narrow" id="slot-report"></div>
+      </div>
+      <div id="packets" aria-hidden="true"></div>
+    </div>
+    <div class="panel log">
+      <h3><span id="log-title">What is happening</span><button id="log-all" hidden>Show all agents</button></h3>
+      <ol id="log"></ol>
     </div>
     <div class="panel detail" id="detail" hidden></div>
     <div class="panel report" id="report" hidden>
@@ -337,7 +454,7 @@ $('go').addEventListener('click', async () => {
 
 // ---- Follow a run
 let watch = null;
-function stopWatching() { if (watch) { clearTimeout(watch.timer); clearInterval(watch.ticker); watch = null; } }
+function stopWatching() { if (watch) { clearTimeout(watch.timer); clearInterval(watch.ticker); watch = null; resizes.disconnect(); $('packets').innerHTML = ''; } }
 
 function agentState(events, results) {
   const state = Object.fromEntries(AGENTS.map(([id]) => [id, {status: 'waiting', last: ''}]));
@@ -357,15 +474,305 @@ function agentState(events, results) {
   return state;
 }
 
-function drawAgents() {
-  const state = agentState(watch.events, watch.results);
+// ---- The live view: one box for each agent, with wires between them
+const FIRST = ['financial', 'financial_health', 'valuation', 'management_governance', 'news'];
+const SOURCES = {
+  financial: ['Screener file', 'Upstox'], financial_health: ['Screener file', 'Upstox'],
+  valuation: ['Upstox prices', 'Screener file'], management_governance: ['NSE filings'],
+  news: ['Yahoo Finance'], growth_potential: ['Web search', 'Results of the five agents'],
+  finalize: ['Results of all six agents'], report: [],
+};
+// What the company record brings to each agent, shown on the moving label.
+const CARRIES = {financial: 'Screener file', financial_health: 'Screener file', valuation: 'Prices', management_governance: 'NSE filings', news: 'News'};
+const WAITS = {growth_potential: 'Starts when the five agents are done', finalize: 'Starts when the web research is done', report: 'Made at the end'};
+const PHASES = [['grading', 'Grade'], ['scored', 'Score'], ['writing', 'Write'], ['checking', 'Fact check'], ['correcting', 'Correct']];
+// For analyses from before the steps had details.
+const PHASE_TEXT = [[/^Grading /, 'grading'], [/^Score calculated/, 'scored'], [/^Writing the report$/, 'writing'], [/^Checking \d+ statement/, 'checking'], [/wrong or unclear; correcting/, 'correcting'], [/^Looking for what/, 'planning'], [/^Round \d+: searching/, 'searching'], [/^Research finished/, 'writing']];
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  input: svg('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+  financial: svg('<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16V9"/>'),
+  financial_health: svg('<path d="M3 12h4l2-6 4 12 2-6h6"/>'),
+  valuation: svg('<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>'),
+  management_governance: svg('<path d="M3 21h18M4 10h16M12 3l8 4H4z"/><path d="M7 10v8M12 10v8M17 10v8"/>'),
+  news: svg('<path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h4v8a2 2 0 0 1-2 2"/><path d="M7 9h6M7 13h6M7 16h4"/>'),
+  growth_potential: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+  finalize: svg('<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  report: svg('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  doc: svg('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>'),
+};
+const MOTION = !matchMedia('(prefers-reduced-motion: reduce)').matches && CSS.supports('offset-path', 'path("M0 0L1 1")');
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+const dollars = n => '$' + n.toFixed(n < 0.1 ? 3 : 2);
+// Change the content only when it differs, so that running animations go on.
+const set = (el, html) => { if (el && el._html !== html) { el.innerHTML = html; el._html = html; } };
+
+function nodeHTML(id) {
+  const [, name, job] = AGENTS.find(([agent]) => agent === id);
+  const open = id !== 'report' ? ` data-agent="${id}" role="button" tabindex="0" aria-pressed="false"` : '';
+  return `<div class="node waiting" id="n-${id}"${open}>
+<span class="badge">Waiting</span><div class="n-head"><span class="ico">${ICONS[id]}</span><span class="n-title"><b>${esc(name)}</b></span><small>${esc(job)}</small></div>
+${SOURCES[id].length ? `<div class="srcs">${SOURCES[id].map(s => `<span class="src">${esc(s)}</span>`).join('')}</div>` : ''}
+${id === 'growth_potential' ? '<div class="rounds"></div><div class="chips"></div>' : ''}
+${id === 'finalize' ? '<ol class="phases"></ol><div class="score" hidden><b></b><span></span></div>' : ''}
+${id === 'report' ? `<div class="paper" aria-hidden="true">${[90, 70, 82, 55, 76, 60].map((w, n) => `<i style="--w:${w}%;--n:${n}"></i>`).join('')}</div>` : ''}
+<div class="now"></div><div class="stats"></div>
+${id === 'report' ? '<div class="actions"></div>' : '<ol class="feed"></ol>'}
+</div>`;
+}
+
+function buildFlow() {
+  $('n-input').innerHTML = `<span class="badge" id="in-badge">Ready</span><div class="n-head"><span class="ico">${ICONS.input}</span><span class="n-title"><b id="in-name">Loading…</b></span><small id="in-meta"></small></div><dl class="rec" id="in-rec"></dl><div class="srcs">${['Screener file', 'Upstox', 'NSE filings', 'Yahoo Finance', 'Web search'].map(s => `<span class="src">${s}</span>`).join('')}</div>`;
+  $('row5').innerHTML = FIRST.map(nodeHTML).join('');
+  $('slot-growth').innerHTML = nodeHTML('growth_potential');
+  $('slot-finalize').innerHTML = nodeHTML('finalize');
+  $('slot-report').innerHTML = nodeHTML('report');
+  $('wires').innerHTML = ''; $('packets').innerHTML = ''; $('totals').innerHTML = '';
+  resizes.disconnect();
+  resizes.observe($('flow'));
+  $('flow').querySelectorAll('.node').forEach(node => resizes.observe(node));
+}
+
+function addTokens(s, d, message) {
+  if (d.input_tokens != null || d.output_tokens != null) { s.inTok += d.input_tokens || 0; s.outTok += d.output_tokens || 0; }
+  else if (d.tokens != null) s.tok += d.tokens;
+  else if (message) { const m = message.match(/([\d,]+) tokens/); if (m) s.tok += +m[1].replace(/,/g, ''); }
+  if (typeof d.cost === 'number') s.cost += d.cost;
+}
+
+function flowModel(events, results) {
+  const state = agentState(events, results);
+  for (const s of Object.values(state)) Object.assign(s, {calls: 0, open: 0, inTok: 0, outTok: 0, tok: 0, cost: 0, models: [], feed: [], searches: new Map(), phase: null, phases: new Set(), round: 0, score: null, rating: null, pages: 0, runs: null, asking: ''});
+  for (const e of events) {
+    const s = state[e.agent]; if (!s) continue;
+    const d = e.detail || {};
+    if (e.kind === 'ai' && e.message.startsWith('Asking')) {
+      s.calls++; s.open++; s.asking = d.model || e.message.slice(7);
+      if (!s.models.includes(s.asking)) s.models.push(s.asking);
+      continue;
+    }
+    if (e.kind === 'ai') { s.open = Math.max(0, s.open - 1); addTokens(s, d, e.message); }
+    if (e.kind === 'error' && d.call) s.open = Math.max(0, s.open - 1);
+    const query = d.search || (!e.detail && e.kind === 'step' && e.message.startsWith('Searching: ') ? e.message.slice(11) : null);
+    if (query) {
+      const known = s.searches.get(query), now = d.state || 'searching';
+      const item = known && now !== 'searching' ? known : {query, state: 'searching', pages: null};
+      if (now !== 'searching' && item.state === 'searching') { item.state = now; item.pages = d.pages ?? null; }
+      if (now === 'done') { addTokens(s, d, null); if (d.pages) s.pages += d.pages; }
+      s.searches.set(query, item);
+    }
+    const phase = d.phase || (!e.detail && PHASE_TEXT.find(([pattern]) => pattern.test(e.message))?.[1]);
+    if (phase) { s.phase = phase; s.phases.add(phase); }
+    const round = d.round || (!e.detail && +(e.message.match(/^Round (\d+):/) || [])[1]);
+    if (round) s.round = Math.max(s.round, round);
+    if (d.runs) s.runs = d.runs;
+    if (d.score != null) { s.score = d.score; s.rating = d.rating; }
+    else if (!e.detail) { const m = e.message.match(/^Score calculated.*: ([\d.]+)$/); if (m) s.score = +m[1]; }
+    if (e.kind !== 'start') s.feed.push(e);
+  }
+  for (const s of Object.values(state)) s.feed = s.feed.slice(-4);
+  return state;
+}
+
+function countUp(el, value) {
+  const start = performance.now();
+  const frame = t => {
+    const k = Math.min(1, (t - start) / 1200);
+    el.textContent = (value * (1 - (1 - k) ** 3)).toFixed(1);
+    if (k < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function drawNode(id, s, status, running) {
+  const node = $('n-' + id); if (!node) return;
+  if (node._status !== status) { node.className = 'node ' + status; node._status = status; }
+  if (node.dataset.agent) node.setAttribute('aria-pressed', watch.filter === id);
+  set(node.querySelector('.badge'), {waiting: 'Waiting', working: 'Working', done: 'Done', failed: 'Failed'}[status]);
+  const seconds = s.started ? ((s.finished ? new Date(s.finished) : running ? new Date() : null) - new Date(s.started)) / 1000 : null;
+  const timed = seconds !== null && seconds >= 0;
+  let now;
+  if (status === 'working') now = s.open ? `<span class="think" aria-hidden="true"><i></i><i></i><i></i></span>Asking ${esc(s.asking)}…` : esc(s.last);
+  else if (status === 'done') now = id === 'report' ? 'The report is ready' : 'Finished. Click to read its result.';
+  else if (status === 'failed') now = esc(s.last || 'Failed');
+  else now = esc(WAITS[id] || 'Waiting to start');
+  set(node.querySelector('.now'), now);
+
+  const stats = [];
+  if (timed) stats.push(`<span>⏱ <b>${clock(seconds)}</b></span>`);
+  if (s.calls) stats.push(`<span><b>${s.calls}</b> AI call${s.calls === 1 ? '' : 's'}</span>`);
+  if (s.inTok || s.outTok) stats.push(`<span><b>${short(s.inTok + s.tok)}</b> in · <b>${short(s.outTok)}</b> out</span>`);
+  else if (s.tok) stats.push(`<span><b>${short(s.tok)}</b> tokens</span>`);
+  if (s.cost) stats.push(`<span><b>${dollars(s.cost)}</b></span>`);
+  if (s.models.length) stats.push(`<span>${esc(s.models.join(', '))}</span>`);
+  set(node.querySelector('.stats'), stats.join(''));
+
+  const feed = node.querySelector('.feed');
+  if (feed) {
+    const last = s.feed.at(-1)?.id ?? 0, before = feed._last ?? 0;
+    if (last !== before) {
+      feed.innerHTML = s.feed.map(e => {
+        const kind = e.detail?.search || /^(Searching: |Found \d+ pages? for)/.test(e.message) ? 'search' : e.kind;
+        return `<li class="${kind}${watch.seen && e.id > before ? ' new' : ''}"><span>${esc(e.message)}</span></li>`;
+      }).join('');
+      feed._last = last;
+    }
+  }
+
+  if (id === 'growth_potential') {
+    set(node.querySelector('.rounds'), s.round ? [1, 2, 3].map(n => {
+      const cls = n < s.round || (n === s.round && (status !== 'working' || s.phase === 'writing')) ? 'past' : n === s.round ? 'cur' : '';
+      return `<span class="${cls}">Round ${n}</span>`;
+    }).join('') + (s.pages ? `<em>${s.pages} pages found</em>` : '') : '');
+    const box = node.querySelector('.chips');
+    box._chips ??= new Map();
+    for (const item of s.searches.values()) {
+      let chip = box._chips.get(item.query);
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.innerHTML = `${ICONS.globe}<span class="q"></span><b></b>`;
+        chip.querySelector('.q').textContent = item.query; chip.title = item.query;
+        box.append(chip); box._chips.set(item.query, chip);
+      }
+      // Older analyses have no end of each search.
+      const state = item.state === 'searching' && status !== 'working' ? 'done' : item.state;
+      if (chip._state !== state) { chip.className = 'chip ' + state; chip._state = state; }
+      chip.querySelector('b').textContent = state === 'done' ? (item.pages != null ? `${item.pages} page${item.pages === 1 ? '' : 's'}` : '')
+        : state === 'skipped' ? 'too slow' : state === 'failed' ? 'failed' : '';
+    }
+  }
+
+  if (id === 'finalize') {
+    set(node.querySelector('.phases'), PHASES.filter(([p]) => p !== 'correcting' || s.phases.has(p)).map(([p, label]) => {
+      const cls = !s.phases.has(p) ? '' : p === s.phase && status === 'working' ? 'cur' : 'past';
+      return `<li class="${cls}">${p === 'grading' && s.runs ? `Grade ${s.runs} times` : label}</li>`;
+    }).join(''));
+    const box = node.querySelector('.score');
+    if (s.score != null && box.hidden) {
+      box.hidden = false;
+      const value = Number(s.score);
+      if (watch.seen && MOTION) countUp(box.querySelector('b'), value); else box.querySelector('b').textContent = value.toFixed(1);
+      box.querySelector('span').textContent = 'out of 100' + (s.rating ? ' · ' + s.rating : '');
+    }
+  }
+
+  if (id === 'report') {
+    const run = watch.run;
+    set(node.querySelector('.actions'), status === 'done'
+      ? `<button type="button" class="btn main" data-go="report">Read the report</button>${run.report_pdf_url ? `<a class="btn" href="${esc(run.report_pdf_url)}" download>PDF</a>` : ''}`
+      : '');
+  }
+}
+
+function drawInput(status) {
+  const run = watch.run, stock = watch.stock || {}, workbook = stock.workbook;
+  const node = $('n-input');
+  if (node._status !== status) { node.className = 'node ' + status; node._status = status; }
+  set($('in-badge'), status === 'done' ? 'Sent' : 'Ready');
+  set($('in-name'), esc(watch.name || run.symbol || 'Loading…'));
+  set($('in-meta'), esc([run.symbol && 'NSE: ' + run.symbol, stock.isin && 'ISIN ' + stock.isin].filter(Boolean).join(' · ')));
+  const rows = [
+    ['Analysis date', day(run.analysis_date)],
+    ['Screener file', workbook ? `Uploaded ${day(workbook.added)}${workbook.latest_year ? ', figures up to ' + workbook.latest_year : ''}` : stock.symbol ? 'Not uploaded' : ''],
+    ['Run', run.run_id],
+  ];
+  set($('in-rec'), rows.filter(([, value]) => value).map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join(''));
+}
+
+function drawTotals(model, running) {
+  const t = {calls: 0, open: 0, inTok: 0, outTok: 0, tok: 0, cost: 0, searches: 0, pages: 0};
+  for (const s of Object.values(model)) {
+    for (const key of ['calls', 'open', 'inTok', 'outTok', 'tok', 'cost', 'pages']) t[key] += s[key];
+    t.searches += s.searches.size;
+  }
+  const tokens = t.inTok + t.outTok + t.tok;
+  const tiles = [
+    ['AI calls', t.calls, running && t.open ? `${t.open} answering now` : 'to the AI models'],
+    ['Tokens', short(tokens), t.inTok || t.outTok ? `${short(t.inTok + t.tok)} read · ${short(t.outTok)} written` : 'read and written'],
+    ['Web searches', t.searches, t.pages ? `${t.pages} pages found` : 'by the growth agent'],
+    ['Cost', t.cost ? dollars(t.cost) : '–', t.cost ? 'as reported by OpenRouter' : 'not reported'],
+  ];
+  set($('totals'), tiles.map(([label, value, note]) => `<div class="tile"><small>${label}</small><b>${value}</b><small>${note}</small></div>`).join(''));
+}
+
+function drawFlow() {
+  if (!watch || !$('n-financial')) return;
+  const model = flowModel(watch.events, watch.results);
   const running = ACTIVE.includes(watch.run.status);
-  $('agents').innerHTML = AGENTS.map(([id, name, job]) => {
-    const s = state[id];
-    const seconds = s.started ? ((s.finished ? new Date(s.finished) : running ? new Date() : null) - new Date(s.started)) / 1000 : null;
-    const status = s.status === 'working' && !running ? 'waiting' : s.status;
-    return `<button class="agent" data-agent="${id}" aria-pressed="${watch.filter === id}"><span class="dot ${status}" aria-label="${status}"></span><b>${esc(name)}</b><span class="time">${seconds !== null && seconds >= 0 ? clock(seconds) : ''}</span><small>${esc(s.last || job)}</small></button>`;
+  const status = {};
+  for (const [id] of AGENTS) status[id] = model[id].status === 'working' && !running ? 'waiting' : model[id].status;
+  status.input = AGENTS.some(([id]) => status[id] !== 'waiting') ? 'done' : running ? 'working' : 'waiting';
+  drawInput(status.input);
+  for (const [id] of AGENTS) drawNode(id, model[id], status[id], running);
+  drawTotals(model, running);
+  watch.status = status;
+  updateWires();
+}
+
+// Wires: from the bottom of one box to the top of the next, drawn again when the layout changes.
+const EDGES = [
+  ...FIRST.map(id => ['input', id, 0.5, 0.5]),
+  ...FIRST.map((id, i) => [id, 'growth_potential', 0.5, (i + 1) / 6]),
+  ['growth_potential', 'finalize', 0.5, 0.5],
+  ['finalize', 'report', 0.5, 0.5],
+];
+function point(id, side, share) {
+  const flow = $('flow').getBoundingClientRect(), box = $('n-' + id).getBoundingClientRect();
+  return {x: box.left - flow.left + box.width * share, y: (side === 'top' ? box.top : box.bottom) - flow.top};
+}
+function curve(a, b) {
+  const bend = Math.max(24, (b.y - a.y) / 2), r = v => v.toFixed(1);
+  return `M${r(a.x)} ${r(a.y)} C${r(a.x)} ${r(a.y + bend)} ${r(b.x)} ${r(b.y - bend)} ${r(b.x)} ${r(b.y)}`;
+}
+function path(from, to, out, into) {
+  const b = point(to, 'top', into), a = point(from, 'bottom', out);
+  if (from === 'input') a.x = b.x;
+  return curve(a, b);
+}
+function layoutWires() {
+  if (!watch || !$('n-financial') || $('run').hidden) return;
+  $('wires').innerHTML = EDGES.map(([from, to, out, into]) => {
+    const d = path(from, to, out, into);
+    return `<g data-from="${from}" data-to="${to}"><path class="base" d="${d}"/><path class="dots" d="${d}"/></g>`;
   }).join('');
+  updateWires();
+}
+function updateWires() {
+  const status = watch?.status; if (!status) return;
+  for (const g of $('wires').children) {
+    const from = status[g.dataset.from], to = status[g.dataset.to];
+    const cls = to === 'working' ? 'live' : to === 'done' || to === 'failed' ? 'done' : from === 'done' ? 'ready' : 'idle';
+    if (g.getAttribute('class') !== cls) g.setAttribute('class', cls);
+  }
+}
+let layoutPending = false;
+const resizes = new ResizeObserver(() => {
+  if (layoutPending) return;
+  layoutPending = true;
+  requestAnimationFrame(() => { layoutPending = false; layoutWires(); });
+});
+
+// A label that travels along a wire, for what is handed from one agent to the next.
+function fly(from, to, label, kind = '', delay = 0, out = 0.5, into = 0.5) {
+  if (!MOTION || getComputedStyle($('packets')).display === 'none') return;
+  const packet = document.createElement('div');
+  packet.className = 'packet ' + kind;
+  packet.style.offsetPath = `path("${path(from, to, out, into)}")`;
+  packet.style.animationDelay = delay + 'ms';
+  packet.innerHTML = (kind === 'result' ? ICONS.doc : ICONS.input) + esc(label);
+  packet.addEventListener('animationend', () => packet.remove());
+  $('packets').append(packet);
+}
+function animateStarts(events) {
+  const symbol = watch.run.symbol || '';
+  for (const e of events) {
+    if (e.kind !== 'start') continue;
+    if (FIRST.includes(e.agent)) fly('input', e.agent, `${symbol} · ${CARRIES[e.agent]}`, '', FIRST.indexOf(e.agent) * 120);
+    else if (e.agent === 'growth_potential') FIRST.forEach((id, i) => fly(id, 'growth_potential', 'Findings', 'result', i * 150, 0.5, (i + 1) / 6));
+    else if (e.agent === 'finalize') [...FIRST, 'growth_potential'].forEach((id, i) => fly(id, 'finalize', 'Result', 'result', i * 160));
+    else if (e.agent === 'report') fly('finalize', 'report', 'Score and text', 'result');
+  }
 }
 
 function drawLog() {
@@ -422,11 +829,19 @@ async function poll() {
     mine.run = run; mine.results = run.agents || [];
     if (!mine.name) {
       mine.name = run.company_name || run.symbol;
-      if (!run.company_name) api('/stocks/' + enc(run.symbol)).then(s => { mine.name = title(s.name); drawRun(); }).catch(() => {});
+      api('/stocks/' + enc(run.symbol)).then(s => {
+        mine.stock = s;
+        if (!run.company_name) mine.name = title(s.name);
+        if (watch === mine) { drawRun(); drawFlow(); }
+      }).catch(() => {});
     }
     const first = !mine.lastEvent;
     if (events.length) { mine.events.push(...events); mine.lastEvent = events.at(-1).id; }
-    drawRun(); drawAgents(); drawLog();
+    drawRun(); drawFlow(); drawLog();
+    if (!mine.wired) { mine.wired = true; layoutWires(); }
+    // Animate what happens now; on opening a run, only what started a moment ago.
+    animateStarts(mine.seen ? events : events.filter(e => Date.now() - new Date(e.at) < 15000));
+    mine.seen = true;
     if (first) $('log').parentElement.scrollTop = $('log').parentElement.scrollHeight;
     if (mine.detail) showDetail(mine.detail, false);
     if (ACTIVE.includes(run.status)) mine.timer = setTimeout(poll, 2000);
@@ -441,9 +856,9 @@ async function poll() {
 function follow(id) {
   stopWatching();
   watch = {id, events: [], results: [], lastEvent: 0, filter: null, run: {status: 'queued'}, detail: null};
-  $('log').innerHTML = ''; $('agents').innerHTML = ''; $('detail').hidden = true; $('report').hidden = true; $('r-frame').removeAttribute('src');
+  $('log').innerHTML = ''; buildFlow(); $('detail').hidden = true; $('report').hidden = true; $('r-frame').removeAttribute('src');
   $('r-name').textContent = 'Loading…'; $('r-meta').textContent = '';
-  watch.ticker = setInterval(() => { if (watch && ACTIVE.includes(watch.run.status)) { drawRun(); drawAgents(); } }, 1000);
+  watch.ticker = setInterval(() => { if (watch && ACTIVE.includes(watch.run.status)) { drawRun(); drawFlow(); } }, 1000);
   poll();
 }
 
@@ -455,15 +870,26 @@ async function showDetail(agent, load = true) {
   box.dataset.agent = agent; box.hidden = false;
   box.innerHTML = `<h3>${esc(NAMES[agent])}: output</h3>${result.error ? `<p class="bad">${esc(result.error)}</p>` : ''}<pre>${esc(JSON.stringify(result.summary ?? {}, null, 2))}</pre><p class="note" style="margin-top:10px"><a href="/runs/${enc(watch.id)}/agents/${enc(agent)}" target="_blank" rel="noopener">Full output as JSON</a></p>`;
 }
-$('agents').addEventListener('click', event => {
-  const button = event.target.closest('[data-agent]'); if (!button) return;
-  const agent = button.dataset.agent;
+function pick(agent) {
   watch.filter = watch.filter === agent ? null : agent;
   watch.detail = watch.filter;
-  drawAgents(); drawLog();
-  if (watch.filter) showDetail(agent); else $('detail').hidden = true;
+  drawFlow(); drawLog();
+  if (watch.filter) { showDetail(agent); $('detail').scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+  else $('detail').hidden = true;
+}
+$('flow').addEventListener('click', event => {
+  if (!watch) return;
+  if (event.target.closest('[data-go=report]')) return $('report').scrollIntoView({behavior: 'smooth'});
+  if (event.target.closest('a')) return;
+  const node = event.target.closest('[data-agent]');
+  if (node) pick(node.dataset.agent);
 });
-$('log-all').addEventListener('click', () => { watch.filter = watch.detail = null; $('detail').hidden = true; drawAgents(); drawLog(); });
+$('flow').addEventListener('keydown', event => {
+  const node = event.target.closest('[data-agent]');
+  if (!watch || !node || event.target !== node || !['Enter', ' '].includes(event.key)) return;
+  event.preventDefault(); pick(node.dataset.agent);
+});
+$('log-all').addEventListener('click', () => { watch.filter = watch.detail = null; $('detail').hidden = true; drawFlow(); drawLog(); });
 
 // ---- Past analyses
 async function showRuns() {

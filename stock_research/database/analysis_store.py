@@ -186,18 +186,21 @@ class AnalysisStore:
                 (run_id, agent),
             ).fetchone()
 
-    def add_event(self, run_id: str, agent: str, kind: str, message: str) -> None:
+    def add_event(
+        self, run_id: str, agent: str, kind: str, message: str, detail: dict | None = None
+    ) -> None:
         with self._connect() as connection:
             connection.execute(
-                "INSERT INTO run_events (run_id, agent, kind, message) VALUES (%s, %s, %s, %s)",
-                (run_id, agent, kind, message[:1000]),
+                "INSERT INTO run_events (run_id, agent, kind, message, detail) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (run_id, agent, kind, message[:1000], _json(detail) if detail else None),
             )
 
     def events(self, run_id: str, after: int = 0) -> list[dict]:
         """Events of a run with an id above `after`, oldest first."""
         with self._connect() as connection:
             return connection.execute(
-                "SELECT id, at, agent, kind, message FROM run_events "
+                "SELECT id, at, agent, kind, message, detail FROM run_events "
                 "WHERE run_id = %s AND id > %s ORDER BY id LIMIT 1000",
                 (run_id, after),
             ).fetchall()

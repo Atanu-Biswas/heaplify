@@ -16,6 +16,7 @@ from stock_research.agents.growth_potential_agent.growth_potential_agent import 
     research,
 )
 from stock_research.agents.util import web_search
+from stock_research import progress
 from stock_research.agents.util.web_search import WebSearchError, search_web
 from stock_research.graph import build_research_graph
 
@@ -107,15 +108,19 @@ class ResearchLoopTest(unittest.TestCase):
             return [web_page(query)]
 
         llm = FakeLLM(lambda number: ["fast results", "slow outlook"] if number == 1 else [])
+        events = []
         started = time.monotonic()
         try:
-            with patch.object(module, "ROUND_SEARCH_SECONDS", 0.2):
+            with (patch.object(module, "ROUND_SEARCH_SECONDS", 0.2),
+                  progress.agent_scope(lambda *event: events.append((*event, {})[:4]), "growth")):
                 found, _ = self.run_research(llm, search)
         finally:
             release.set()
         self.assertLess(time.monotonic() - started, 3)
         self.assertEqual([page["url"] for page in found["pages"]], ["fast results"])
         self.assertIn("slow outlook", found["errors"][0])
+        states = {detail["search"]: detail["state"] for _, _, _, detail in events if "search" in detail}
+        self.assertEqual(states, {"fast results": "searching", "slow outlook": "skipped"})
         self.assertEqual([item["pages_found"] for item in found["searched"]], [1, 0])
 
     def test_stops_when_a_round_finds_no_new_page(self):
@@ -265,6 +270,20 @@ class WebSearchTest(unittest.TestCase):
     def test_nothing_found(self):
         pages, _ = self.search({"choices": [{"message": {"content": "None"}}]})
         self.assertEqual(pages, [])
+
+    def test_the_live_view_learns_pages_tokens_and_cost(self):
+        events = []
+        response = {"choices": [{"message": {"annotations": [
+            {"url_citation": {"url": "a", "title": "A", "content": "text"}}]}}],
+            "usage": {"prompt_tokens": 1800, "completion_tokens": 120, "cost": 0.02}}
+        with progress.agent_scope(lambda *event: events.append(event), "growth_potential"):
+            self.search(response)
+        (agent, kind, message, detail), = events
+        self.assertEqual((agent, kind, message), ("growth_potential", "step", "Found 1 page for: query"))
+        self.assertEqual({key: detail[key] for key in ("search", "state", "pages", "input_tokens",
+                                                       "output_tokens", "cost")},
+                         {"search": "query", "state": "done", "pages": 1, "input_tokens": 1800,
+                          "output_tokens": 120, "cost": 0.02})
 
     def test_failures_become_one_error_type(self):
         with self.assertRaises(WebSearchError):

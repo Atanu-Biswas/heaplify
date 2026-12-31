@@ -156,7 +156,8 @@ def score_stock(
     llm: Any,
 ) -> tuple[dict[str, Any], list[str]]:
     """Grade the sources several times and return the score with all criteria, and issues."""
-    step(f"Grading {len(CRITERIA) - 1} criteria, {SCORING_RUNS} times at once")
+    step(f"Grading {len(CRITERIA) - 1} criteria, {SCORING_RUNS} times at once",
+         phase="grading", runs=SCORING_RUNS)
     with ContextThreadPoolExecutor(SCORING_RUNS) as pool:
         futures = [pool.submit(_grade_once, company, sources, llm) for _ in range(SCORING_RUNS)]
     gradings, errors = [], []
@@ -177,7 +178,8 @@ def score_stock(
             criteria[name], found = _combine(name, [grading[name] for grading in gradings])
             issues += found
     score = total_score({name: verdict["points"] for name, verdict in criteria.items()})
-    step(f"Score calculated from the median of {len(gradings)} gradings: {score['total']}")
+    step(f"Score calculated from the median of {len(gradings)} gradings: {score['total']}",
+         phase="scored", score=score["total"], rating=score.get("rating"))
     for key, pillar in PILLARS.items():
         score["pillars"][key]["criteria"] = {
             name: {"weight": criterion.weight, **criteria[name]}

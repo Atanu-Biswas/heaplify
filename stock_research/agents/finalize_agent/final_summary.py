@@ -236,7 +236,7 @@ def _correct(
     for round_number in range(MAX_CORRECTION_ROUNDS + 1):
         count = sum(not statement.get("checked") for statement in statements)
         step(f"Checking {count} statement{"" if count == 1 else "s"} against their sources"
-             + (" again" if round_number else ""))
+             + (" again" if round_number else ""), phase="checking", statements=count)
         try:
             problems = _find_problems(statements, sources, llm)
         except Exception as exc:
@@ -246,7 +246,8 @@ def _correct(
         if not problems or round_number == MAX_CORRECTION_ROUNDS:
             break
         step(f"{_count(len(problems), 'statement')} wrong or unclear; correcting "
-             + ("it" if len(problems) == 1 else "them"))
+             + ("it" if len(problems) == 1 else "them"), phase="correcting",
+             statements=len(problems))
         positions = list(problems)
         corrected: dict[int, dict[str, Any]] = {}
         if round_number == MAX_CORRECTION_ROUNDS - 1:
@@ -295,7 +296,7 @@ def write_summary(
     llm: Any,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[str]]:
     """Return the checked report, the corrections made, and what had to be left out."""
-    step("Writing the report")
+    step("Writing the report", phase="writing")
     written, form_issues = _write(company, score, sources, llm)
     statements, log, issues = _correct(_statements(written), sources, llm)
     # Items in the wrong form are left out; say so instead of losing them unnoticed.

@@ -92,9 +92,9 @@ class AnalysisService:
                 logger.exception("Saving %s of %s failed", agent, run_id)
                 errors.append(f"Saving the result of {agent} failed: {exc}")
 
-        def event(agent: str, kind: str, message: str) -> None:
+        def event(agent: str, kind: str, message: str, detail: dict | None = None) -> None:
             try:
-                self.store.add_event(run_id, agent, kind, message)
+                self.store.add_event(run_id, agent, kind, message, detail)
             except Exception:
                 logger.warning("Event of %s could not be saved", run_id, exc_info=True)
 

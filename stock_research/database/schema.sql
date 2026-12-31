@@ -159,9 +159,13 @@ CREATE TABLE IF NOT EXISTS run_events (
     at       timestamptz NOT NULL DEFAULT now(),
     agent    text NOT NULL,
     kind     text NOT NULL CHECK (kind IN ('start', 'step', 'ai', 'done', 'error')),
-    message  text NOT NULL
+    message  text NOT NULL,
+    detail   jsonb
 );
+-- Databases made before the column existed.
+ALTER TABLE run_events ADD COLUMN IF NOT EXISTS detail jsonb;
 COMMENT ON TABLE run_events IS 'What the agents of a run did, in order, for the live view';
+COMMENT ON COLUMN run_events.detail IS 'Figures for the live view, such as tokens of an AI call or a web search';
 CREATE INDEX IF NOT EXISTS run_events_of_run ON run_events (run_id, id);
 
 -- The Screener export of each stock, uploaded by the user. A new upload replaces the old one.

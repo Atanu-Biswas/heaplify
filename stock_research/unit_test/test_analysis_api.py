@@ -203,7 +203,7 @@ class ApiTest(unittest.TestCase):
 
     def test_live_steps_of_every_agent(self):
         def working_agent(state):
-            progress.step("Reading the figures")
+            progress.step("Reading the figures", phase="reading")
             FakeListChatModel(responses=["ok"]).invoke("Say ok")
             return fake_agent("valuation")(state)
 
@@ -216,6 +216,11 @@ class ApiTest(unittest.TestCase):
             self.assertEqual([kind for kind, _ in valuation], ["start", "step", "ai", "ai", "done"])
             self.assertEqual(valuation[1][1], "Reading the figures")
             self.assertTrue(valuation[3][1].startswith("Answer from"))
+            details = [e["detail"] for e in events if e["agent"] == "valuation"]
+            self.assertEqual((details[0], details[1]), (None, {"phase": "reading"}))
+            # Both ends of the AI call carry the same id, and the answer its duration.
+            self.assertEqual(details[2]["call"], details[3]["call"])
+            self.assertIn("seconds", details[3])
             agents = {e["agent"] for e in events if e["kind"] == "done"}
             self.assertEqual(agents, {*graph_module.AGENT_NODES, "growth_potential", "finalize",
                                       "report"})

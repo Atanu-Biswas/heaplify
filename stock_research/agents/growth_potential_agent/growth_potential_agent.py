@@ -142,9 +142,11 @@ def research(
 
         rounds += 1
         pages_before = len(pages)
-        step(f"Round {rounds}: searching the web for {len(chosen)} open questions")
+        step(f"Round {rounds}: searching the web for {len(chosen)} open questions",
+             phase="searching", round=rounds)
         for item in chosen:
-            step(f"Searching: {item['query']}")
+            step(f"Searching: {item['query']}", search=item["query"], state="searching",
+                 round=rounds, topic=item["topic"])
         # As a runnable, every search is a step of its own in the trace.
         search = RunnableLambda(lambda query: search_web(query), name="web_search")
         pool = ContextThreadPoolExecutor(len(chosen))
@@ -158,12 +160,16 @@ def research(
                     f"Web search for {item['query']!r} took longer than "
                     f"{ROUND_SEARCH_SECONDS} s and was skipped"
                 )
+                step(f"Skipped, too slow: {item['query']}", search=item["query"],
+                     state="skipped", round=rounds)
                 found = []
             else:
                 try:
                     found = future.result()
                 except WebSearchError as exc:
                     errors.append(str(exc))
+                    step(f"Search failed: {item['query']}", search=item["query"],
+                         state="failed", round=rounds)
                     found = []
             searched.append({**item, "round": rounds, "pages_found": len(found)})
             for page in found:
@@ -174,7 +180,8 @@ def research(
                     "content": page["content"],
                     "url": page["url"],
                 })
-        step(f"Round {rounds} finished: {len(pages) - pages_before} new pages")
+        step(f"Round {rounds} finished: {len(pages) - pages_before} new pages",
+             phase="round_done", round=rounds, new_pages=len(pages) - pages_before)
         if len(pages) == pages_before:
             stop_reason = "no new pages found"
             break
@@ -302,9 +309,10 @@ def growth_potential_agent(state: StockResearchState) -> dict:
             settings.OPEN_ROUTER_GROWTH_POTENTIAL_MODEL
         )
         known = collect_known_findings(agent_results)
-        step("Looking for what the other agents did not find")
+        step("Looking for what the other agents did not find", phase="planning")
         found = research(company, known, planner)
-        step(f"Research finished ({found['stop_reason']}); the AI now writes the report")
+        step(f"Research finished ({found['stop_reason']}); the AI now writes the report",
+             phase="writing", pages=len(found["pages"]))
         result["research"] = {
             key: found[key] for key in ("rounds", "stop_reason", "searched", "errors")
         }
